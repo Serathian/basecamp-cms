@@ -1,8 +1,10 @@
-const published = ({ req: { user } }: any) => {
-  // Authenticated users see everything (drafts + published)
-  if (user) return true
+import { checkRole } from './checkrole'
 
-  // Unauthenticated users see only published
+const published = ({ req: { user } }: any) => {
+  // Admins see everything (drafts + published)
+  if (checkRole(['admin'], user)) return true
+
+  // Unauthenticated and non-admin callers see only published
   return { status: { equals: 'published' } }
 }
 

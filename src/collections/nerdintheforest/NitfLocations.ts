@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
+import nitfPublisher from '../users/access/nitfPublisher'
 
 export const NitfLocations: CollectionConfig = {
   slug: 'nitf_locations',
@@ -10,8 +11,8 @@ export const NitfLocations: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: admin,
-    update: admin,
+    create: nitfPublisher,
+    update: nitfPublisher,
     delete: admin,
   },
   fields: [

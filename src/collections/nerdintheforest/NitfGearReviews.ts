@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import published from '../users/access/published'
+import nitfPublished from '../users/access/nitfPublished'
+import nitfPublisher from '../users/access/nitfPublisher'
 import admin from '../users/access/admin'
 
 export const NitfGearReviews: CollectionConfig = {
@@ -10,9 +11,9 @@ export const NitfGearReviews: CollectionConfig = {
     defaultColumns: ['title', 'gear_item', 'topic', 'published_at'],
   },
   access: {
-    read: published,
-    create: admin,
-    update: admin,
+    read: nitfPublished,
+    create: nitfPublisher,
+    update: nitfPublisher,
     delete: admin,
   },
   fields: [

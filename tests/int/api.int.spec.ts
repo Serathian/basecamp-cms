@@ -5,6 +5,8 @@ import getNearbyLocations from '@/lib/nearby'
 
 let payload: Payload
 let adminUser: any
+let nitfPublisherUser: any
+const publisherApiKey = `nitf-test-key-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 
 beforeAll(async () => {
   const payloadConfig = await config
@@ -19,6 +21,18 @@ beforeAll(async () => {
       roles: 'admin',
     },
   })
+
+  // Create scoped nitf_publisher user with API key enabled
+  nitfPublisherUser = await payload.create({
+    collection: 'users',
+    data: {
+      email: `nitf-publisher-${Date.now()}@test.com`,
+      password: 'test123Password!',
+      roles: 'nitf_publisher',
+      enableAPIKey: true,
+      apiKey: publisherApiKey,
+    },
+  })
 })
 
 afterAll(async () => {
@@ -26,6 +40,12 @@ afterAll(async () => {
     await payload.delete({
       collection: 'users',
       where: { id: { equals: adminUser.id } },
+    })
+  }
+  if (nitfPublisherUser?.id) {
+    await payload.delete({
+      collection: 'users',
+      where: { id: { equals: nitfPublisherUser.id } },
     })
   }
 })
@@ -118,6 +138,396 @@ describe('Access control — authenticated admin sees drafts, unauthenticated se
 
     await payload.delete({ collection: 'nitf_dispatches', where: { id: { equals: draft.id } } })
     await payload.delete({ collection: 'nitf_dispatches', where: { id: { equals: published.id } } })
+  })
+})
+
+describe('Access control — nitf_publisher RBAC & API key auth', () => {
+  it('authenticates nitf_publisher via users API-Key header and rejects invalid keys', async () => {
+    const authResult = await payload.auth({
+      headers: new Headers({ Authorization: `users API-Key ${publisherApiKey}` }),
+    })
+    expect(authResult.user).toBeDefined()
+    expect(authResult.user?.id).toBe(nitfPublisherUser.id)
+    expect((authResult.user as any)?.roles).toBe('nitf_publisher')
+
+    const badAuth = await payload.auth({
+      headers: new Headers({ Authorization: 'users API-Key invalid-key-value' }),
+    })
+    expect(badAuth.user).toBeNull()
+  })
+
+  it('denies admin UI, user management, and non-nitf mutations or draft reads to nitf_publisher', async () => {
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const usersAccess = payload.collections['users'].config.access
+    expect(await usersAccess?.admin?.({ req: { user: adminUser } as any })).toBe(true)
+    expect(await usersAccess?.admin?.({ req: { user: nitfPublisherUser } as any })).toBe(false)
+
+    const visibleUsers = await payload.find({
+      collection: 'users',
+      user: nitfPublisherUser,
+      overrideAccess: false,
+    })
+    expect(visibleUsers.docs.map((u) => u.id)).toEqual([nitfPublisherUser.id])
+
+    await expect(
+      payload.create({
+        collection: 'users',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          email: `unauthorized-${suffix}@test.com`,
+          password: 'test123Password!',
+          roles: 'admin',
+        },
+      }),
+    ).rejects.toThrow()
+
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: adminUser.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { roles: 'nitf_publisher' },
+      }),
+    ).rejects.toThrow()
+
+    await expect(
+      payload.delete({
+        collection: 'users',
+        id: adminUser.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    const cleanup: Array<{ collection: 'jr_posts' | 'jr_projects' | 'authors'; id: number }> = []
+    try {
+      const jrDraft = await payload.create({
+        collection: 'jr_posts',
+        data: { status: 'draft', title: `JR Draft ${suffix}`, slug: `jr-draft-${suffix}` },
+      })
+      cleanup.push({ collection: 'jr_posts', id: jrDraft.id })
+
+      const jrPublished = await payload.create({
+        collection: 'jr_posts',
+        data: { status: 'published', title: `JR Pub ${suffix}`, slug: `jr-pub-${suffix}` },
+      })
+      cleanup.push({ collection: 'jr_posts', id: jrPublished.id })
+
+      const jrProject = await payload.create({
+        collection: 'jr_projects',
+        data: {
+          title: `JR Project ${suffix}`,
+          slug: `jr-proj-${suffix}`,
+          description: 'RBAC isolation test project',
+        },
+      })
+      cleanup.push({ collection: 'jr_projects', id: jrProject.id })
+
+      const author = await payload.create({
+        collection: 'authors',
+        data: { name: `Author ${suffix}`, slug: `author-${suffix}` },
+      })
+      cleanup.push({ collection: 'authors', id: author.id })
+
+      const visibleJrPosts = await payload.find({
+        collection: 'jr_posts',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        where: { id: { in: [jrDraft.id, jrPublished.id] } },
+      })
+      expect(visibleJrPosts.docs.map((doc) => doc.id)).toEqual([jrPublished.id])
+
+      await expect(
+        payload.create({
+          collection: 'jr_posts',
+          user: nitfPublisherUser,
+          overrideAccess: false,
+          data: { status: 'draft', title: `Blocked ${suffix}`, slug: `blocked-jr-${suffix}` },
+        }),
+      ).rejects.toThrow()
+
+      await expect(
+        payload.update({
+          collection: 'jr_projects',
+          id: jrProject.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+          data: { title: 'Blocked Update' },
+        }),
+      ).rejects.toThrow()
+
+      await expect(
+        payload.update({
+          collection: 'authors',
+          id: author.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+          data: { name: 'Blocked Author' },
+        }),
+      ).rejects.toThrow()
+
+      await expect(
+        payload.delete({
+          collection: 'authors',
+          id: author.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+    } finally {
+      for (const entry of cleanup.reverse()) {
+        await payload.delete({
+          collection: entry.collection,
+          where: { id: { equals: entry.id } },
+        })
+      }
+    }
+  })
+
+  it('allows read (including drafts), create, and update on nitf_* collections but denies delete to nitf_publisher', async () => {
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const nitfMediaAccess = payload.collections['nitf_media'].config.access
+    expect(await nitfMediaAccess?.create?.({ req: { user: nitfPublisherUser } as any })).toBe(true)
+    expect(await nitfMediaAccess?.update?.({ req: { user: nitfPublisherUser } as any })).toBe(true)
+    expect(await nitfMediaAccess?.delete?.({ req: { user: nitfPublisherUser } as any })).toBe(false)
+    expect(await nitfMediaAccess?.delete?.({ req: { user: adminUser } as any })).toBe(true)
+
+    const cleanup: Array<{
+      collection:
+        | 'nitf_areas'
+        | 'nitf_locations'
+        | 'nitf_dispatches'
+        | 'nitf_gear_items'
+        | 'nitf_loadouts'
+        | 'nitf_gear_reviews'
+      id: number
+    }> = []
+
+    try {
+      const area = await payload.create({
+        collection: 'nitf_areas',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          name: `Test Area ${suffix}`,
+          slug: `test-area-${suffix}`,
+          country: 'Finland',
+          center_latitude: 60.2934,
+          center_longitude: 24.5578,
+        },
+      })
+      cleanup.push({ collection: 'nitf_areas', id: area.id })
+      const updatedArea = await payload.update({
+        collection: 'nitf_areas',
+        id: area.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { name: `Updated Area ${suffix}` },
+      })
+      expect(updatedArea.name).toBe(`Updated Area ${suffix}`)
+      await expect(
+        payload.delete({
+          collection: 'nitf_areas',
+          id: area.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      const location = await payload.create({
+        collection: 'nitf_locations',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          name: `Test Shelter ${suffix}`,
+          slug: `test-shelter-${suffix}`,
+          area: area.id,
+          category: 'shelter',
+          latitude: 60.3,
+          longitude: 24.56,
+        },
+      })
+      cleanup.push({ collection: 'nitf_locations', id: location.id })
+      const updatedLocation = await payload.update({
+        collection: 'nitf_locations',
+        id: location.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { summary: 'Verified shelter access' },
+      })
+      expect(updatedLocation.summary).toBe('Verified shelter access')
+      await expect(
+        payload.delete({
+          collection: 'nitf_locations',
+          id: location.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      const gear = await payload.create({
+        collection: 'nitf_gear_items',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          name: `Test Tarp ${suffix}`,
+          brand: 'FjallRaven',
+          category: 'shelter_sleep',
+          weight_grams: 450,
+        },
+      })
+      cleanup.push({ collection: 'nitf_gear_items', id: gear.id })
+      const updatedGear = await payload.update({
+        collection: 'nitf_gear_items',
+        id: gear.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { weight_grams: 440 },
+      })
+      expect(updatedGear.weight_grams).toBe(440)
+      await expect(
+        payload.delete({
+          collection: 'nitf_gear_items',
+          id: gear.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      const loadout = await payload.create({
+        collection: 'nitf_loadouts',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          title: `Test Loadout ${suffix}`,
+          slug: `test-loadout-${suffix}`,
+          season: 'autumn',
+          temp_range: '0C to 10C',
+          items: [{ item: gear.id, status: 'packed' }],
+        },
+      })
+      cleanup.push({ collection: 'nitf_loadouts', id: loadout.id })
+      const updatedLoadout = await payload.update({
+        collection: 'nitf_loadouts',
+        id: loadout.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { description: 'Updated autumn kit' },
+      })
+      expect(updatedLoadout.description).toBe('Updated autumn kit')
+      await expect(
+        payload.delete({
+          collection: 'nitf_loadouts',
+          id: loadout.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      const dispatch = await payload.create({
+        collection: 'nitf_dispatches',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          status: 'draft',
+          title: `Draft Dispatch ${suffix}`,
+          slug: `draft-dispatch-${suffix}`,
+          excerpt: 'Draft field dispatch for RBAC verification',
+          locations: [location.id],
+          loadout: loadout.id,
+        },
+      })
+      cleanup.push({ collection: 'nitf_dispatches', id: dispatch.id })
+
+      const publisherDispatches = await payload.find({
+        collection: 'nitf_dispatches',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        where: { id: { equals: dispatch.id } },
+      })
+      expect(publisherDispatches.docs.map((d) => d.id)).toEqual([dispatch.id])
+
+      const anonDispatches = await payload.find({
+        collection: 'nitf_dispatches',
+        overrideAccess: false,
+        where: { id: { equals: dispatch.id } },
+      })
+      expect(anonDispatches.docs).toHaveLength(0)
+
+      const updatedDispatch = await payload.update({
+        collection: 'nitf_dispatches',
+        id: dispatch.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { weather: 'Clear, -2C' },
+      })
+      expect(updatedDispatch.weather).toBe('Clear, -2C')
+      await expect(
+        payload.delete({
+          collection: 'nitf_dispatches',
+          id: dispatch.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      const review = await payload.create({
+        collection: 'nitf_gear_reviews',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          status: 'draft',
+          title: `Draft Review ${suffix}`,
+          slug: `draft-review-${suffix}`,
+          gear_item: gear.id,
+          topic: 'durability',
+          summary: 'Draft gear review summary',
+          verdict: 'Solid stitching',
+        },
+      })
+      cleanup.push({ collection: 'nitf_gear_reviews', id: review.id })
+
+      const publisherReviews = await payload.find({
+        collection: 'nitf_gear_reviews',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        where: { id: { equals: review.id } },
+      })
+      expect(publisherReviews.docs.map((r) => r.id)).toEqual([review.id])
+
+      const anonReviews = await payload.find({
+        collection: 'nitf_gear_reviews',
+        overrideAccess: false,
+        where: { id: { equals: review.id } },
+      })
+      expect(anonReviews.docs).toHaveLength(0)
+
+      const updatedReview = await payload.update({
+        collection: 'nitf_gear_reviews',
+        id: review.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { verdict: 'Verified seam durability' },
+      })
+      expect(updatedReview.verdict).toBe('Verified seam durability')
+      await expect(
+        payload.delete({
+          collection: 'nitf_gear_reviews',
+          id: review.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+    } finally {
+      for (const entry of cleanup.reverse()) {
+        await payload.delete({
+          collection: entry.collection,
+          where: { id: { equals: entry.id } },
+        })
+      }
+    }
   })
 })
 

@@ -1,7 +1,8 @@
 import type { User } from '@/payload-types'
 
-export const checkRole = (allowedRoles: Array<'admin'>, user: User): boolean => {
+export type UserRole = NonNullable<User['roles']>
+
+export const checkRole = (allowedRoles: Array<UserRole>, user?: Partial<User> | null): boolean => {
   if (!user) return false
-  // roles is now a single string 'admin' | null (not an array)
   return user.roles ? allowedRoles.includes(user.roles) : false
 }

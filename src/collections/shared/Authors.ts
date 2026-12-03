@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import admin from '../users/access/admin'
 
 export const Authors: CollectionConfig = {
   slug: 'authors',
@@ -7,9 +8,9 @@ export const Authors: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: ({ req }: any) => !!req.user,
-    update: ({ req }: any) => !!req.user,
-    delete: ({ req }: any) => !!req.user,
+    create: admin,
+    update: admin,
+    delete: admin,
   },
   fields: [
     { name: 'name', type: 'text', required: true },

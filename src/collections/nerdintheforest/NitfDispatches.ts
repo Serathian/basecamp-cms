@@ -1,7 +1,8 @@
 import type { CollectionConfig, CollectionAfterChangeHook } from 'payload'
 import fs from 'fs'
 import path from 'path'
-import published from '../users/access/published'
+import nitfPublished from '../users/access/nitfPublished'
+import nitfPublisher from '../users/access/nitfPublisher'
 import admin from '../users/access/admin'
 
 interface GpxPoint {
@@ -169,9 +170,9 @@ export const NitfDispatches: CollectionConfig = {
     defaultColumns: ['title', 'status', 'published_at', 'locations'],
   },
   access: {
-    read: published,
-    create: admin,
-    update: admin,
+    read: nitfPublished,
+    create: nitfPublisher,
+    update: nitfPublisher,
     delete: admin,
   },
   hooks: {
