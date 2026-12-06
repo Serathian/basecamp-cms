@@ -478,6 +478,13 @@ export async function seed(existingPayload?: Payload) {
           spec_note: '3-piece ultralight canister cooking system',
           description: 'Compact solo boil kit pairing titanium pot, wind-regulated canister burner, and stabilizer stand.',
           items: [potItem.id, burnerItem.id, standItem.id],
+          extra_items: [
+            {
+              name: 'BIC Mini Lighter',
+              weight_grams: 11,
+              note: 'Backup piezo-independent ignition stored inside pot',
+            },
+          ],
         },
       })
       console.log('✓ Created nitf_gear_set: Cooking Set')

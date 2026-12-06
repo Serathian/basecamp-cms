@@ -42,10 +42,30 @@ export const NitfGearSets: CollectionConfig = {
       type: 'relationship',
       relationTo: 'nitf_gear_items',
       hasMany: true,
-      required: true,
+      required: false,
       admin: {
-        description: 'Ordered list of gear items belonging to this set',
+        description: 'Ordered list of tracked gear items belonging to this set',
       },
+    },
+    {
+      name: 'extra_items',
+      type: 'array',
+      label: 'Additional Non-Gear Items',
+      admin: {
+        description: 'Lightweight accessories, cables, or consumables inside this set that are not tracked as standalone gear items (e.g., BIC lighter, USB-C cable)',
+      },
+      fields: [
+        { name: 'name', type: 'text', required: true },
+        {
+          name: 'weight_grams',
+          type: 'number',
+          min: 0,
+          admin: {
+            description: 'Optional weight in grams (included in set weight when provided)',
+          },
+        },
+        { name: 'note', type: 'text' },
+      ],
     },
   ],
   timestamps: true,

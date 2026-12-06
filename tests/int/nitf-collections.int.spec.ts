@@ -506,4 +506,102 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       expect(reloaded.elevation_loss_m).toBe(0)
     })
   })
+
+  describe('NitfGearSets Extra Non-Gear Items', () => {
+    const createdItemIds: number[] = []
+    const createdSetIds: number[] = []
+
+    afterAll(async () => {
+      for (const id of createdSetIds) {
+        try {
+          await payload.delete({ collection: 'nitf_gear_sets', id })
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+      for (const id of createdItemIds) {
+        try {
+          await payload.delete({ collection: 'nitf_gear_items', id })
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    })
+
+    it('stores and returns both tracked gear items and extra_items in a set', async () => {
+      const pot = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Extra Items Test Pot',
+          brand: 'Toaks',
+          category: 'cook',
+          weight_grams: 100,
+        },
+      })
+      createdItemIds.push(Number(pot.id))
+
+      const cookSet = await payload.create({
+        collection: 'nitf_gear_sets',
+        data: {
+          name: 'Cook Kit With Lighter',
+          slug: `cook-kit-lighter-${Date.now()}`,
+          category: 'cook',
+          items: [pot.id],
+          extra_items: [
+            {
+              name: 'BIC Mini Lighter',
+              weight_grams: 11,
+              note: 'Stored inside pot',
+            },
+          ],
+        },
+      })
+      createdSetIds.push(Number(cookSet.id))
+
+      const fetched = await payload.findByID({
+        collection: 'nitf_gear_sets',
+        id: cookSet.id,
+        depth: 1,
+      })
+      expect(fetched.items).toHaveLength(1)
+      expect(fetched.extra_items).toHaveLength(1)
+      expect(fetched.extra_items?.[0]?.name).toBe('BIC Mini Lighter')
+      expect(fetched.extra_items?.[0]?.weight_grams).toBe(11)
+      expect(fetched.extra_items?.[0]?.note).toBe('Stored inside pot')
+    })
+
+    it('allows creating a gear set with only extra_items and no tracked items', async () => {
+      const utilityKit = await payload.create({
+        collection: 'nitf_gear_sets',
+        data: {
+          name: 'Utility Cable Kit',
+          slug: `utility-kit-${Date.now()}`,
+          category: 'electronics',
+          extra_items: [
+            {
+              name: 'USB-C Braided Cable',
+              weight_grams: 18,
+              note: 'Phone & headlamp charging',
+            },
+            {
+              name: 'USB-A Micro Cable',
+            },
+          ],
+        },
+      })
+      createdSetIds.push(Number(utilityKit.id))
+
+      const fetched = await payload.findByID({
+        collection: 'nitf_gear_sets',
+        id: utilityKit.id,
+        depth: 1,
+      })
+      expect(fetched.items || []).toHaveLength(0)
+      expect(fetched.extra_items).toHaveLength(2)
+      expect(fetched.extra_items?.[0]?.name).toBe('USB-C Braided Cable')
+      expect(fetched.extra_items?.[0]?.weight_grams).toBe(18)
+      expect(fetched.extra_items?.[1]?.name).toBe('USB-A Micro Cable')
+      expect(fetched.extra_items?.[1]?.weight_grams).toBeNull()
+    })
+  })
 })

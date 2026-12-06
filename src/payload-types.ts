@@ -575,9 +575,23 @@ export interface NitfGearSet {
   description?: string | null;
   image?: (number | null) | NitfMedia;
   /**
-   * Ordered list of gear items belonging to this set
+   * Ordered list of tracked gear items belonging to this set
    */
-  items: (number | NitfGearItem)[];
+  items?: (number | NitfGearItem)[] | null;
+  /**
+   * Lightweight accessories, cables, or consumables inside this set that are not tracked as standalone gear items (e.g., BIC lighter, USB-C cable)
+   */
+  extra_items?:
+    | {
+        name: string;
+        /**
+         * Optional weight in grams (included in set weight when provided)
+         */
+        weight_grams?: number | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -928,6 +942,14 @@ export interface NitfGearSetsSelect<T extends boolean = true> {
   description?: T;
   image?: T;
   items?: T;
+  extra_items?:
+    | T
+    | {
+        name?: T;
+        weight_grams?: T;
+        note?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
