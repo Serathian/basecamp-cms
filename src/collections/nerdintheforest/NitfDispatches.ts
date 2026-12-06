@@ -1,8 +1,52 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import nitfPublished from '../users/access/nitfPublished'
 import nitfPublisher from '../users/access/nitfPublisher'
 import admin from '../users/access/admin'
 import { createGpxStatsAfterChangeHook } from './utils/gpx'
+
+/** Extract an 11-char YouTube video ID from watch, youtu.be, shorts, live, or embed URLs. */
+export function extractYouTubeId(input: string): string | null {
+  const trimmed = input.trim()
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed
+
+  try {
+    const parsed = new URL(trimmed)
+    const host = parsed.hostname.replace(/^www\./, '')
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0]
+      return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null
+    }
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'm.youtube.com') {
+      const vParam = parsed.searchParams.get('v')
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam
+      const segments = parsed.pathname.split('/').filter(Boolean)
+      if ((segments[0] === 'embed' || segments[0] === 'shorts' || segments[0] === 'live') && segments[1]) {
+        return /^[a-zA-Z0-9_-]{11}$/.test(segments[1]) ? segments[1] : null
+      }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+const syncYouTubeId: CollectionBeforeChangeHook = ({ data }) => {
+  if (!data) return data
+  if (typeof data.youtube_url === 'string') {
+    const trimmed = data.youtube_url.trim()
+    if (!trimmed) {
+      data.youtube_id = null
+    } else {
+      const extracted = extractYouTubeId(trimmed)
+      if (extracted) {
+        data.youtube_id = extracted
+      }
+    }
+  } else if (data.youtube_url === null) {
+    data.youtube_id = null
+  }
+  return data
+}
 
 export const NitfDispatches: CollectionConfig = {
   slug: 'nitf_dispatches',
@@ -18,6 +62,7 @@ export const NitfDispatches: CollectionConfig = {
     delete: admin,
   },
   hooks: {
+    beforeChange: [syncYouTubeId],
     afterChange: [createGpxStatsAfterChangeHook('nitf_dispatches')],
   },
   fields: [
@@ -34,6 +79,20 @@ export const NitfDispatches: CollectionConfig = {
     },
     { name: 'title', type: 'text', required: true },
     { name: 'slug', type: 'text', required: true, unique: true },
+    {
+      name: 'youtube_url',
+      type: 'text',
+      admin: {
+        description: 'Optional YouTube URL (watch, youtu.be, shorts, or embed). Turns this dispatch into a Field Film video dossier and auto-populates youtube_id.',
+      },
+    },
+    {
+      name: 'youtube_id',
+      type: 'text',
+      admin: {
+        description: 'Auto-extracted 11-character YouTube video ID.',
+      },
+    },
     {
       name: 'published_at',
       type: 'date',

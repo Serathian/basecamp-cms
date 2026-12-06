@@ -80,7 +80,6 @@ export interface Config {
     nitf_gear_sets: NitfGearSet;
     nitf_gear_reviews: NitfGearReview;
     nitf_loadouts: NitfLoadout;
-    nitf_videos: NitfVideo;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -108,7 +107,6 @@ export interface Config {
     nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
     nitf_gear_reviews: NitfGearReviewsSelect<false> | NitfGearReviewsSelect<true>;
     nitf_loadouts: NitfLoadoutsSelect<false> | NitfLoadoutsSelect<true>;
-    nitf_videos: NitfVideosSelect<false> | NitfVideosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -354,6 +352,14 @@ export interface NitfDispatch {
   title: string;
   slug: string;
   /**
+   * Optional YouTube URL (watch, youtu.be, shorts, or embed). Turns this dispatch into a Field Film video dossier and auto-populates youtube_id.
+   */
+  youtube_url?: string | null;
+  /**
+   * Auto-extracted 11-character YouTube video ID.
+   */
+  youtube_id?: string | null;
+  /**
    * Date and time the article was published
    */
   published_at?: string | null;
@@ -597,76 +603,6 @@ export interface NitfGearSet {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_videos".
- */
-export interface NitfVideo {
-  id: number;
-  status: 'draft' | 'published' | 'archived';
-  title: string;
-  slug: string;
-  /**
-   * Full YouTube URL (watch, youtu.be, shorts, or embed). Auto-populates youtube_id.
-   */
-  youtube_url: string;
-  /**
-   * Auto-extracted 11-character YouTube video ID.
-   */
-  youtube_id?: string | null;
-  published_at?: string | null;
-  /**
-   * Optional GPX track file for this video dossier. Auto-populates trail_geometry and stats.
-   */
-  gpx_file?: (number | null) | NitfMedia;
-  /**
-   * Array of [lng, lat] or [lng, lat, ele] tuples defining the traversed GPS route.
-   */
-  trail_geometry?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  distance_km?: number | null;
-  elevation_gain_m?: number | null;
-  elevation_loss_m?: number | null;
-  duration_hours?: number | null;
-  /**
-   * Surveyed locations visited or featured in this video
-   */
-  locations?: (number | NitfLocation)[] | null;
-  /**
-   * Optional gear loadout carried in this video
-   */
-  loadout?: (number | null) | NitfLoadout;
-  /**
-   * Featured gear items (with affiliate/product links) shown in this video dossier
-   */
-  gear_items?: (number | NitfGearItem)[] | null;
-  summary: string;
-  hero_image?: (number | null) | NitfMedia;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -740,10 +676,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'nitf_loadouts';
         value: number | NitfLoadout;
-      } | null)
-    | ({
-        relationTo: 'nitf_videos';
-        value: number | NitfVideo;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -961,6 +893,8 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
   status?: T;
   title?: T;
   slug?: T;
+  youtube_url?: T;
+  youtube_id?: T;
   published_at?: T;
   start_date?: T;
   end_date?: T;
@@ -1074,32 +1008,6 @@ export interface NitfLoadoutsSelect<T extends boolean = true> {
         id?: T;
       };
   dispatches?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_videos_select".
- */
-export interface NitfVideosSelect<T extends boolean = true> {
-  status?: T;
-  title?: T;
-  slug?: T;
-  youtube_url?: T;
-  youtube_id?: T;
-  published_at?: T;
-  gpx_file?: T;
-  trail_geometry?: T;
-  distance_km?: T;
-  elevation_gain_m?: T;
-  elevation_loss_m?: T;
-  duration_hours?: T;
-  locations?: T;
-  loadout?: T;
-  gear_items?: T;
-  summary?: T;
-  hero_image?: T;
-  content?: T;
   updatedAt?: T;
   createdAt?: T;
 }
