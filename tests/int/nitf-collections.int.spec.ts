@@ -506,4 +506,67 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       expect(reloaded.elevation_loss_m).toBe(0)
     })
   })
+
+  describe('YouTube Dispatch Dossiers & Gear Affiliate Links', () => {
+    let createdDispatchId: number | undefined
+    let createdGearId: number | undefined
+
+    afterAll(async () => {
+      if (createdDispatchId !== undefined) {
+        try {
+          await payload.delete({ collection: 'nitf_dispatches', id: createdDispatchId })
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+      if (createdGearId !== undefined) {
+        try {
+          await payload.delete({ collection: 'nitf_gear_items', id: createdGearId })
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    })
+
+    it('auto-extracts youtube_id from youtube_url on nitf_dispatches and clears when removed', async () => {
+      const dispatch = await payload.create({
+        collection: 'nitf_dispatches',
+        data: {
+          title: 'Autumn Video Field Log',
+          slug: `video-dispatch-${Date.now()}`,
+          status: 'published',
+          excerpt: 'Video dispatch integration test',
+          youtube_url: 'https://youtu.be/dQw4w9WgXcQ',
+        },
+      })
+      createdDispatchId = Number(dispatch.id)
+      expect(dispatch.youtube_id).toBe('dQw4w9WgXcQ')
+
+      const cleared = await payload.update({
+        collection: 'nitf_dispatches',
+        id: createdDispatchId,
+        data: { youtube_url: '' },
+      })
+      expect(cleared.youtube_id).toBeNull()
+    })
+
+    it('stores affiliate_url, merchant_name, and is_affiliate on nitf_gear_items', async () => {
+      const item = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Affiliate Test Stove',
+          brand: 'Soto',
+          category: 'cook',
+          weight_grams: 80,
+          affiliate_url: 'https://example.com/aff/soto',
+          merchant_name: 'REI',
+          is_affiliate: true,
+        },
+      })
+      createdGearId = Number(item.id)
+      expect(item.affiliate_url).toBe('https://example.com/aff/soto')
+      expect(item.merchant_name).toBe('REI')
+      expect(item.is_affiliate).toBe(true)
+    })
+  })
 })

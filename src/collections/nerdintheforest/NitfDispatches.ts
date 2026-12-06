@@ -1,165 +1,51 @@
-import type { CollectionConfig, CollectionAfterChangeHook } from 'payload'
-import fs from 'fs'
-import path from 'path'
+import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import nitfPublished from '../users/access/nitfPublished'
 import nitfPublisher from '../users/access/nitfPublisher'
 import admin from '../users/access/admin'
+import { createGpxStatsAfterChangeHook } from './utils/gpx'
 
-interface GpxPoint {
-  lat: number
-  lon: number
-  ele?: number
-}
-
-function parseGpxPoints(gpxContent: string): GpxPoint[] {
-  const points: GpxPoint[] = []
-
-  const extractPointsByTag = (tagNames: string) => {
-    const tagRegex = new RegExp(
-      `<(?:${tagNames})\\s+([^>]*?)(?:>([\\s\\S]*?)<\\/(?:${tagNames})>|\\/>)`,
-      'gi'
-    )
-    let match: RegExpExecArray | null
-    while ((match = tagRegex.exec(gpxContent)) !== null) {
-      const attrs = match[1] || ''
-      const inner = match[2] || ''
-      const latMatch = attrs.match(/\blat=["']([^"']+)["']/i)
-      const lonMatch = attrs.match(/\blon=["']([^"']+)["']/i)
-      if (!latMatch || !lonMatch) continue
-      const lat = parseFloat(latMatch[1])
-      const lon = parseFloat(lonMatch[1])
-      const eleMatch = inner.match(/<ele>([^<]+)<\/ele>/i)
-      const ele = eleMatch ? parseFloat(eleMatch[1]) : undefined
-      if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-        points.push({ lat, lon, ele })
-      }
-    }
-  }
-
-  extractPointsByTag('trkpt')
-  if (points.length === 0) {
-    extractPointsByTag('rtept|wpt')
-  }
-
-  return points
-}
-
-function haversineDistance(a: GpxPoint, b: GpxPoint): number {
-  const R = 6371000 // Earth radius in meters
-  const toRad = (deg: number) => (deg * Math.PI) / 180
-  const dLat = toRad(b.lat - a.lat)
-  const dLon = toRad(b.lon - a.lon)
-  const sinLat = Math.sin(dLat / 2)
-  const sinLon = Math.sin(dLon / 2)
-  const h = sinLat * sinLat + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLon * sinLon
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
-
-function computeTrailStats(points: GpxPoint[]) {
-  let distance = 0
-  let elevationGain = 0
-  let elevationLoss = 0
-
-  for (let i = 1; i < points.length; i++) {
-    distance += haversineDistance(points[i - 1], points[i])
-    if (points[i].ele !== undefined && points[i - 1].ele !== undefined) {
-      const diff = points[i].ele! - points[i - 1].ele!
-      if (diff > 0) {
-        elevationGain += diff
-      } else {
-        elevationLoss += Math.abs(diff)
-      }
-    }
-  }
-
-  // Convert points to [lng, lat] or [lng, lat, ele] coordinate tuples for GeoJSON / MapLibre LineString
-  const trailGeometry: number[][] = points.map(p =>
-    p.ele !== undefined
-      ? [
-          Math.round(p.lon * 1000000) / 1000000,
-          Math.round(p.lat * 1000000) / 1000000,
-          Math.round(p.ele * 10) / 10,
-        ]
-      : [
-          Math.round(p.lon * 1000000) / 1000000,
-          Math.round(p.lat * 1000000) / 1000000,
-        ]
-  )
-
-  return {
-    distance_km: Math.round((distance / 1000) * 100) / 100,
-    elevation_gain_m: Math.round(elevationGain),
-    elevation_loss_m: Math.round(elevationLoss),
-    trail_geometry: trailGeometry
-  }
-}
-
-const computeDispatchGpxStats: CollectionAfterChangeHook = async ({ doc, req, previousDoc }) => {
-  // If no GPX file is attached, or if it hasn't changed and trail_geometry already exists, exit early
-  if (!doc.gpx_file) return doc
-  const currentFileId = typeof doc.gpx_file === 'object' && doc.gpx_file !== null ? doc.gpx_file.id : doc.gpx_file
-  const prevFileId = typeof previousDoc?.gpx_file === 'object' && previousDoc.gpx_file !== null ? previousDoc.gpx_file.id : previousDoc?.gpx_file
-
-  if (currentFileId === prevFileId && doc.trail_geometry && Array.isArray(doc.trail_geometry) && doc.trail_geometry.length > 0) {
-    return doc
-  }
+/** Extract an 11-char YouTube video ID from watch, youtu.be, shorts, live, or embed URLs. */
+export function extractYouTubeId(input: string): string | null {
+  const trimmed = input.trim()
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed
 
   try {
-    const file = await req.payload.findByID({
-      collection: 'nitf_media',
-      id: currentFileId,
-      req,
-    })
-
-    if (!file) return doc
-
-    let gpxContent = ''
-
-    // First try reading directly from local filesystem
-    if (file.filename) {
-      const configuredDir = req.payload.collections?.['nitf_media']?.config?.upload?.staticDir
-      const candidateDirs = [configuredDir, 'media/nitf_media', 'nitf_media'].filter(
-        (dir): dir is string => Boolean(dir)
-      )
-      const localFilePath = candidateDirs
-        .map((dir) => path.resolve(process.cwd(), dir, file.filename!))
-        .find((candidate) => fs.existsSync(candidate))
-      if (localFilePath) {
-        gpxContent = fs.readFileSync(localFilePath, 'utf8')
+    const parsed = new URL(trimmed)
+    const host = parsed.hostname.replace(/^www\./, '')
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0]
+      return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null
+    }
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'm.youtube.com') {
+      const vParam = parsed.searchParams.get('v')
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam
+      const segments = parsed.pathname.split('/').filter(Boolean)
+      if ((segments[0] === 'embed' || segments[0] === 'shorts' || segments[0] === 'live') && segments[1]) {
+        return /^[a-zA-Z0-9_-]{11}$/.test(segments[1]) ? segments[1] : null
       }
     }
-
-    // Fallback to fetching URL if file was not on disk directly
-    if (!gpxContent && file.url) {
-      const localBaseUrl = `http://127.0.0.1:${process.env.PORT || 3000}`
-      const targetUrl = file.url.startsWith('http')
-        ? file.url
-        : `${file.url.startsWith('/') ? localBaseUrl : process.env.PAYLOAD_PUBLIC_SERVER_URL || localBaseUrl}${file.url}`
-      const res = await fetch(targetUrl)
-      if (res.ok) {
-        gpxContent = await res.text()
-      }
-    }
-
-    if (!gpxContent) return doc
-
-    const points = parseGpxPoints(gpxContent)
-    if (points.length < 2) return doc
-
-    const stats = computeTrailStats(points)
-
-    const updated = await req.payload.update({
-      collection: 'nitf_dispatches',
-      id: doc.id,
-      data: stats,
-      req,
-    })
-    return updated
-  } catch (err) {
-    req.payload.logger.error(`GPX track processing failed for dispatch ${doc.id}: ${err}`)
+  } catch {
+    return null
   }
+  return null
+}
 
-  return doc
+const syncYouTubeId: CollectionBeforeChangeHook = ({ data }) => {
+  if (!data) return data
+  if (typeof data.youtube_url === 'string') {
+    const trimmed = data.youtube_url.trim()
+    if (!trimmed) {
+      data.youtube_id = null
+    } else {
+      const extracted = extractYouTubeId(trimmed)
+      if (extracted) {
+        data.youtube_id = extracted
+      }
+    }
+  } else if (data.youtube_url === null) {
+    data.youtube_id = null
+  }
+  return data
 }
 
 export const NitfDispatches: CollectionConfig = {
@@ -176,7 +62,8 @@ export const NitfDispatches: CollectionConfig = {
     delete: admin,
   },
   hooks: {
-    afterChange: [computeDispatchGpxStats],
+    beforeChange: [syncYouTubeId],
+    afterChange: [createGpxStatsAfterChangeHook('nitf_dispatches')],
   },
   fields: [
     {
@@ -192,6 +79,20 @@ export const NitfDispatches: CollectionConfig = {
     },
     { name: 'title', type: 'text', required: true },
     { name: 'slug', type: 'text', required: true, unique: true },
+    {
+      name: 'youtube_url',
+      type: 'text',
+      admin: {
+        description: 'Optional YouTube URL (watch, youtu.be, shorts, or embed). Turns this dispatch into a Field Film video dossier and auto-populates youtube_id.',
+      },
+    },
+    {
+      name: 'youtube_id',
+      type: 'text',
+      admin: {
+        description: 'Auto-extracted 11-character YouTube video ID.',
+      },
+    },
     {
       name: 'published_at',
       type: 'date',
