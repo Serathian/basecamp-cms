@@ -1,19 +1,31 @@
-import type { CollectionConfig } from 'payload'
+import type { AccessResult, CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
+import { hasFieldPassAccess } from '../users/access/fieldPass'
+import { createRestrictedWhereBeforeOperationHook } from '@/lib/fieldPass/redaction'
 
 export const NitfLocations: CollectionConfig = {
   slug: 'nitf_locations',
   admin: {
     useAsTitle: 'name',
     group: 'Nerd in the Forest',
-    defaultColumns: ['name', 'category', 'area', 'latitude', 'longitude'],
+    defaultColumns: ['name', 'category', 'area', 'access_tier', 'latitude', 'longitude'],
   },
   access: {
-    read: () => true,
+    read: async ({ req }): Promise<AccessResult> => {
+      if (await hasFieldPassAccess(req)) return true
+      return { access_tier: { equals: 'public' } }
+    },
     create: nitfPublisher,
     update: nitfPublisher,
     delete: admin,
+  },
+  hooks: {
+    beforeOperation: [
+      createRestrictedWhereBeforeOperationHook({
+        wherePrefixes: ['trailhead'],
+      }),
+    ],
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -23,6 +35,20 @@ export const NitfLocations: CollectionConfig = {
       type: 'relationship',
       relationTo: 'nitf_areas',
       required: true,
+    },
+    {
+      name: 'access_tier',
+      type: 'select',
+      required: true,
+      defaultValue: 'public',
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Field Pass', value: 'field_pass' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Public spots appear on the open atlas. Field Pass spots stay hidden behind membership.',
+      },
     },
     {
       name: 'category',

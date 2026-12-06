@@ -80,6 +80,9 @@ export interface Config {
     nitf_gear_sets: NitfGearSet;
     nitf_gear_reviews: NitfGearReview;
     nitf_loadouts: NitfLoadout;
+    nitf_field_passes: NitfFieldPass;
+    nitf_magic_links: NitfMagicLink;
+    nitf_polar_events: NitfPolarEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -107,6 +110,9 @@ export interface Config {
     nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
     nitf_gear_reviews: NitfGearReviewsSelect<false> | NitfGearReviewsSelect<true>;
     nitf_loadouts: NitfLoadoutsSelect<false> | NitfLoadoutsSelect<true>;
+    nitf_field_passes: NitfFieldPassesSelect<false> | NitfFieldPassesSelect<true>;
+    nitf_magic_links: NitfMagicLinksSelect<false> | NitfMagicLinksSelect<true>;
+    nitf_polar_events: NitfPolarEventsSelect<false> | NitfPolarEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -295,6 +301,10 @@ export interface NitfArea {
   center_longitude: number;
   default_zoom?: number | null;
   hero_image?: (number | null) | NitfMedia;
+  /**
+   * Aggregated number of Field Pass locations in this area hidden from the caller
+   */
+  locked_count?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -307,6 +317,10 @@ export interface NitfLocation {
   name: string;
   slug: string;
   area: number | NitfArea;
+  /**
+   * Public spots appear on the open atlas. Field Pass spots stay hidden behind membership.
+   */
+  access_tier: 'public' | 'field_pass';
   category: 'shelter' | 'hearth' | 'springhead' | 'summit' | 'viewpoint' | 'trailhead';
   latitude: number;
   longitude: number;
@@ -375,6 +389,7 @@ export interface NitfDispatch {
    * Upload GPX track file recorded during this dispatch outing. Auto-populates trail_geometry and statistics.
    */
   gpx_file?: (number | null) | NitfMedia;
+  has_gpx_file?: boolean | null;
   /**
    * Array of [lng, lat] coordinate pairs defining the traversed GPS route (auto-generated from GPX or manual).
    */
@@ -636,6 +651,64 @@ export interface NitfGearSet {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_field_passes".
+ */
+export interface NitfFieldPass {
+  id: number;
+  email: string;
+  status: 'active' | 'revoked';
+  polar_customer_id?: string | null;
+  polar_order_id?: string | null;
+  polar_checkout_id?: string | null;
+  polar_product_id?: string | null;
+  amount_cents?: number | null;
+  currency?: string | null;
+  source: 'polar' | 'manual' | 'test';
+  purchased_at?: string | null;
+  last_login_at?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_magic_links".
+ */
+export interface NitfMagicLink {
+  id: number;
+  email: string;
+  token_hash: string;
+  membership?: (number | null) | NitfFieldPass;
+  expires_at: string;
+  consumed_at?: string | null;
+  redirect_to?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_polar_events".
+ */
+export interface NitfPolarEvent {
+  id: number;
+  webhook_id: string;
+  event_type: string;
+  polar_order_id?: string | null;
+  polar_checkout_id?: string | null;
+  processed_at: string;
+  payload_summary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -709,6 +782,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'nitf_loadouts';
         value: number | NitfLoadout;
+      } | null)
+    | ({
+        relationTo: 'nitf_field_passes';
+        value: number | NitfFieldPass;
+      } | null)
+    | ({
+        relationTo: 'nitf_magic_links';
+        value: number | NitfMagicLink;
+      } | null)
+    | ({
+        relationTo: 'nitf_polar_events';
+        value: number | NitfPolarEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -892,6 +977,7 @@ export interface NitfAreasSelect<T extends boolean = true> {
   center_longitude?: T;
   default_zoom?: T;
   hero_image?: T;
+  locked_count?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -903,6 +989,7 @@ export interface NitfLocationsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   area?: T;
+  access_tier?: T;
   category?: T;
   latitude?: T;
   longitude?: T;
@@ -932,6 +1019,7 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
   start_date?: T;
   end_date?: T;
   gpx_file?: T;
+  has_gpx_file?: T;
   trail_geometry?: T;
   distance_km?: T;
   elevation_gain_m?: T;
@@ -1059,6 +1147,53 @@ export interface NitfLoadoutsSelect<T extends boolean = true> {
         id?: T;
       };
   dispatches?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_field_passes_select".
+ */
+export interface NitfFieldPassesSelect<T extends boolean = true> {
+  email?: T;
+  status?: T;
+  polar_customer_id?: T;
+  polar_order_id?: T;
+  polar_checkout_id?: T;
+  polar_product_id?: T;
+  amount_cents?: T;
+  currency?: T;
+  source?: T;
+  purchased_at?: T;
+  last_login_at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_magic_links_select".
+ */
+export interface NitfMagicLinksSelect<T extends boolean = true> {
+  email?: T;
+  token_hash?: T;
+  membership?: T;
+  expires_at?: T;
+  consumed_at?: T;
+  redirect_to?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_polar_events_select".
+ */
+export interface NitfPolarEventsSelect<T extends boolean = true> {
+  webhook_id?: T;
+  event_type?: T;
+  polar_order_id?: T;
+  polar_checkout_id?: T;
+  processed_at?: T;
+  payload_summary?: T;
   updatedAt?: T;
   createdAt?: T;
 }

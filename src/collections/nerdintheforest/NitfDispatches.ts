@@ -1,8 +1,14 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
-import nitfPublished from '../users/access/nitfPublished'
+import type { AccessResult, CollectionAfterReadHook, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import nitfPublisher from '../users/access/nitfPublisher'
 import admin from '../users/access/admin'
 import { createGpxStatsAfterChangeHook } from './utils/gpx'
+import { hasFieldPassAccess } from '../users/access/fieldPass'
+import { resolveFieldPassAccess } from '@/lib/fieldPass/session'
+import {
+  createRestrictedWhereBeforeOperationHook,
+  getDispatchIdsWithGpx,
+  getLockedDispatchIds,
+} from '@/lib/fieldPass/redaction'
 
 /** Extract an 11-char YouTube video ID from watch, youtu.be, shorts, live, or embed URLs. */
 export function extractYouTubeId(input: string): string | null {
@@ -48,6 +54,13 @@ const syncYouTubeId: CollectionBeforeChangeHook = ({ data }) => {
   return data
 }
 
+const attachHasGpxFlag: CollectionAfterReadHook = async ({ doc, req }) => {
+  if (!doc || doc.id == null) return doc
+  const idsWithGpx = await getDispatchIdsWithGpx(req)
+  doc.has_gpx_file = idsWithGpx.has(Number(doc.id))
+  return doc
+}
+
 export const NitfDispatches: CollectionConfig = {
   slug: 'nitf_dispatches',
   admin: {
@@ -56,14 +69,35 @@ export const NitfDispatches: CollectionConfig = {
     defaultColumns: ['title', 'status', 'published_at', 'locations'],
   },
   access: {
-    read: nitfPublished,
+    read: async ({ req }): Promise<AccessResult> => {
+      const access = await resolveFieldPassAccess(req)
+      if (access.isStaff) return true
+      if (access.hasAccess) return { status: { equals: 'published' } }
+
+      const lockedDispatchIds = await getLockedDispatchIds(req)
+      if (lockedDispatchIds.length > 0) {
+        return {
+          and: [
+            { status: { equals: 'published' } },
+            { id: { not_in: lockedDispatchIds } },
+          ],
+        }
+      }
+      return { status: { equals: 'published' } }
+    },
     create: nitfPublisher,
     update: nitfPublisher,
     delete: admin,
   },
   hooks: {
+    beforeOperation: [
+      createRestrictedWhereBeforeOperationHook({
+        wherePrefixes: ['gpx_file', 'locations.trailhead', 'gallery.location.trailhead', 'loadout.dispatches'],
+      }),
+    ],
     beforeChange: [syncYouTubeId],
     afterChange: [createGpxStatsAfterChangeHook('nitf_dispatches')],
+    afterRead: [attachHasGpxFlag],
   },
   fields: [
     {
@@ -121,8 +155,20 @@ export const NitfDispatches: CollectionConfig = {
       name: 'gpx_file',
       type: 'upload',
       relationTo: 'nitf_media',
+      access: {
+        read: async ({ req }) => hasFieldPassAccess(req),
+      },
       admin: {
         description: 'Upload GPX track file recorded during this dispatch outing. Auto-populates trail_geometry and statistics.',
+      },
+    },
+    {
+      name: 'has_gpx_file',
+      type: 'checkbox',
+      virtual: true,
+      admin: {
+        hidden: true,
+        readOnly: true,
       },
     },
     {

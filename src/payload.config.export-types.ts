@@ -27,6 +27,9 @@ import { NitfGearItems } from './collections/nerdintheforest/NitfGearItems'
 import { NitfGearSets } from './collections/nerdintheforest/NitfGearSets'
 import { NitfGearReviews } from './collections/nerdintheforest/NitfGearReviews'
 import { NitfLoadouts } from './collections/nerdintheforest/NitfLoadouts'
+import { NitfFieldPasses } from './collections/nerdintheforest/NitfFieldPasses'
+import { NitfMagicLinks } from './collections/nerdintheforest/NitfMagicLinks'
+import { NitfPolarEvents } from './collections/nerdintheforest/NitfPolarEvents'
 import { buildS3StoragePlugin } from './lib/s3StoragePlugin'
 
 const filename = fileURLToPath(import.meta.url)
@@ -55,6 +58,9 @@ export default buildConfig({
     NitfGearSets,
     NitfGearReviews,
     NitfLoadouts,
+    NitfFieldPasses,
+    NitfMagicLinks,
+    NitfPolarEvents,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
