@@ -98,8 +98,27 @@ test.describe('REST API Endpoints', () => {
     expect(gearNames).toContain('Akto 1P Tent')
   })
 
+  test('GET /api/nitf_gear_sets returns seeded Cooking Set with populated items', async ({ request }) => {
+    const res = await request.get('/api/nitf_gear_sets?depth=2')
+    expect(res.status()).toBe(200)
+
+    const data = await res.json()
+    expect(Array.isArray(data.docs)).toBe(true)
+
+    const cookingSet = data.docs.find((s: any) => s.slug === 'cooking-set')
+    expect(cookingSet).toBeDefined()
+    expect(cookingSet.name).toBe('Cooking Set')
+    expect(cookingSet.category).toBe('cook')
+    expect(Array.isArray(cookingSet.items)).toBe(true)
+    expect(cookingSet.items.length).toBeGreaterThanOrEqual(3)
+    const itemNames = cookingSet.items.map((item: any) => item.name)
+    expect(itemNames).toContain('Toaks Titanium 750ml Pot')
+    expect(itemNames).toContain('Soto WindMaster Gas Burner')
+    expect(itemNames).toContain('Primus Folding Gas Stand')
+  })
+
   test('GET /api/nitf_loadouts returns seasonal pack loadouts', async ({ request }) => {
-    const res = await request.get('/api/nitf_loadouts')
+    const res = await request.get('/api/nitf_loadouts?depth=2')
     expect(res.status()).toBe(200)
 
     const data = await res.json()
@@ -109,5 +128,8 @@ test.describe('REST API Endpoints', () => {
     const loadout = data.docs.find((l: any) => l.slug === 'autumn-taiga-solo')
     expect(loadout).toBeDefined()
     expect(loadout.season).toBe('autumn')
+    expect(Array.isArray(loadout.gear_sets)).toBe(true)
+    const hasCookingSet = loadout.gear_sets.some((entry: any) => entry?.gear_set?.slug === 'cooking-set')
+    expect(hasCookingSet).toBe(true)
   })
 })

@@ -9,6 +9,7 @@ import * as migration_20261025_193200_add_dispatch_gpx_and_trail_geometry from '
 import * as migration_20261124_122407_add_s3_media_prefix from './20261124_122407_add_s3_media_prefix';
 import * as migration_20261203_071026_add_nitf_publisher_role_and_api_key from './20261203_071026_add_nitf_publisher_role_and_api_key';
 import * as migration_20261204_082000_split_gear_categories from './20261204_082000_split_gear_categories';
+import * as migration_20261206_120000_add_nitf_gear_sets from './20261206_120000_add_nitf_gear_sets';
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261204_082000_split_gear_categories.up,
     down: migration_20261204_082000_split_gear_categories.down,
     name: '20261204_082000_split_gear_categories'
+  },
+  {
+    up: migration_20261206_120000_add_nitf_gear_sets.up,
+    down: migration_20261206_120000_add_nitf_gear_sets.down,
+    name: '20261206_120000_add_nitf_gear_sets'
   },
 ];

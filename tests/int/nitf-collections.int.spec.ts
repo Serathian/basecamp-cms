@@ -30,9 +30,12 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       'nitf_locations_amenities',
       'nitf_dispatches',
       'nitf_gear_items',
+      'nitf_gear_sets',
+      'nitf_gear_sets_rels',
       'nitf_gear_reviews',
       'nitf_loadouts',
       'nitf_loadouts_items',
+      'nitf_loadouts_gear_sets',
     ]
 
     for (const table of expectedTables) {
@@ -59,6 +62,25 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       `)
       expect(idxRes.rows).toHaveLength(1)
     })
+
+    it('nitf_loadouts_gear_sets.gear_set_id is nullable and payload_locked_documents_rels has nitf_gear_sets_id', async () => {
+      const gearSetColRes = await db.execute(sql`
+        SELECT is_nullable FROM information_schema.columns
+        WHERE table_name = 'nitf_loadouts_gear_sets'
+          AND column_name = 'gear_set_id'
+          AND table_schema = 'public'
+      `)
+      expect(gearSetColRes.rows).toHaveLength(1)
+      expect(gearSetColRes.rows[0].is_nullable).toBe('YES')
+
+      const lockedColRes = await db.execute(sql`
+        SELECT column_name FROM information_schema.columns
+        WHERE table_name = 'payload_locked_documents_rels'
+          AND column_name = 'nitf_gear_sets_id'
+          AND table_schema = 'public'
+      `)
+      expect(lockedColRes.rows).toHaveLength(1)
+    })
   })
 
   describe('CRUD Operations & Relational Integrity', () => {
@@ -67,13 +89,31 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
     let testLocationId: number | undefined
     let testDispatchId: number | undefined
     let testGearItemId: number | undefined
+    let testCookPotId: number | undefined
+    let testCookBurnerId: number | undefined
+    let testGearSetId: number | undefined
     let testGearReviewId: number | undefined
     let testLoadoutId: number | undefined
+    let testSetOnlyLoadoutId: number | undefined
 
     afterAll(async () => {
-      const cleanupTargets: Array<{ collection: 'nitf_loadouts' | 'nitf_gear_reviews' | 'nitf_gear_items' | 'nitf_dispatches' | 'nitf_locations' | 'nitf_areas'; id?: number }> = [
+      const cleanupTargets: Array<{
+        collection:
+          | 'nitf_loadouts'
+          | 'nitf_gear_sets'
+          | 'nitf_gear_reviews'
+          | 'nitf_gear_items'
+          | 'nitf_dispatches'
+          | 'nitf_locations'
+          | 'nitf_areas'
+        id?: number
+      }> = [
+        { collection: 'nitf_loadouts', id: testSetOnlyLoadoutId },
         { collection: 'nitf_loadouts', id: testLoadoutId },
+        { collection: 'nitf_gear_sets', id: testGearSetId },
         { collection: 'nitf_gear_reviews', id: testGearReviewId },
+        { collection: 'nitf_gear_items', id: testCookBurnerId },
+        { collection: 'nitf_gear_items', id: testCookPotId },
         { collection: 'nitf_gear_items', id: testGearItemId },
         { collection: 'nitf_dispatches', id: testDispatchId },
         { collection: 'nitf_locations', id: testLocationId },
@@ -247,11 +287,89 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       testLoadoutId = Number(loadout.id)
     })
 
+    it('creates a Gear Set (nitf_gear_sets) and a Loadout referencing it at depth=2 without standalone items', async () => {
+      const pot = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Test Titanium Pot',
+          brand: 'Toaks',
+          category: 'cook',
+          weight_grams: 110,
+        },
+      })
+      testCookPotId = Number(pot.id)
+
+      const burner = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Test Gas Burner',
+          brand: 'Soto',
+          category: 'cook',
+          weight_grams: 67,
+        },
+      })
+      testCookBurnerId = Number(burner.id)
+
+      const gearSet = await payload.create({
+        collection: 'nitf_gear_sets',
+        data: {
+          name: 'Test Cooking Set',
+          slug: `test-cooking-set-${Date.now()}`,
+          category: 'cook',
+          spec_note: 'Pot + Burner',
+          description: 'Compact canister boiling set.',
+          items: [testCookPotId, testCookBurnerId],
+        },
+      })
+      expect(gearSet.id).toBeDefined()
+      expect(gearSet.items).toHaveLength(2)
+      testGearSetId = Number(gearSet.id)
+
+      const setOnlyLoadout = await payload.create({
+        collection: 'nitf_loadouts',
+        data: {
+          title: 'Set-Only Cook Kit Loadout',
+          slug: `set-only-loadout-${Date.now()}`,
+          season: 'autumn',
+          temp_range: '0°C to 10°C',
+          gear_sets: [
+            {
+              gear_set: testGearSetId,
+              status: 'packed',
+              custom_note: 'Packed in mesh sack',
+            },
+          ],
+        },
+      })
+      expect(setOnlyLoadout.id).toBeDefined()
+      testSetOnlyLoadoutId = Number(setOnlyLoadout.id)
+
+      const populated = await payload.findByID({
+        collection: 'nitf_loadouts',
+        id: testSetOnlyLoadoutId,
+        depth: 2,
+      })
+      expect(populated.gear_sets).toHaveLength(1)
+      const firstSet = populated.gear_sets?.[0]?.gear_set as any
+      expect(firstSet?.slug).toContain('test-cooking-set-')
+      expect(firstSet?.items).toHaveLength(2)
+      expect(firstSet?.items?.[0]?.name).toBe('Test Titanium Pot')
+      expect(firstSet?.items?.[1]?.name).toBe('Test Gas Burner')
+    })
+
     it('cleans up test documents gracefully', async () => {
+      await payload.delete({ collection: 'nitf_loadouts', id: testSetOnlyLoadoutId! })
+      testSetOnlyLoadoutId = undefined
       await payload.delete({ collection: 'nitf_loadouts', id: testLoadoutId! })
       testLoadoutId = undefined
+      await payload.delete({ collection: 'nitf_gear_sets', id: testGearSetId! })
+      testGearSetId = undefined
       await payload.delete({ collection: 'nitf_gear_reviews', id: testGearReviewId! })
       testGearReviewId = undefined
+      await payload.delete({ collection: 'nitf_gear_items', id: testCookBurnerId! })
+      testCookBurnerId = undefined
+      await payload.delete({ collection: 'nitf_gear_items', id: testCookPotId! })
+      testCookPotId = undefined
       await payload.delete({ collection: 'nitf_gear_items', id: testGearItemId! })
       testGearItemId = undefined
       await payload.delete({ collection: 'nitf_dispatches', id: testDispatchId! })

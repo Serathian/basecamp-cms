@@ -15,6 +15,7 @@ import { NitfAreas } from './collections/nerdintheforest/NitfAreas'
 import { NitfLocations } from './collections/nerdintheforest/NitfLocations'
 import { NitfDispatches } from './collections/nerdintheforest/NitfDispatches'
 import { NitfGearItems } from './collections/nerdintheforest/NitfGearItems'
+import { NitfGearSets } from './collections/nerdintheforest/NitfGearSets'
 import { NitfGearReviews } from './collections/nerdintheforest/NitfGearReviews'
 import { NitfLoadouts } from './collections/nerdintheforest/NitfLoadouts'
 import { buildS3StoragePlugin } from './lib/s3StoragePlugin'
@@ -40,6 +41,7 @@ export default buildConfig({
     NitfLocations,
     NitfDispatches,
     NitfGearItems,
+    NitfGearSets,
     NitfGearReviews,
     NitfLoadouts,
   ],

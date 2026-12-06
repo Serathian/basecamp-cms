@@ -77,6 +77,7 @@ export interface Config {
     nitf_locations: NitfLocation;
     nitf_dispatches: NitfDispatch;
     nitf_gear_items: NitfGearItem;
+    nitf_gear_sets: NitfGearSet;
     nitf_gear_reviews: NitfGearReview;
     nitf_loadouts: NitfLoadout;
     'payload-kv': PayloadKv;
@@ -103,6 +104,7 @@ export interface Config {
     nitf_locations: NitfLocationsSelect<false> | NitfLocationsSelect<true>;
     nitf_dispatches: NitfDispatchesSelect<false> | NitfDispatchesSelect<true>;
     nitf_gear_items: NitfGearItemsSelect<false> | NitfGearItemsSelect<true>;
+    nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
     nitf_gear_reviews: NitfGearReviewsSelect<false> | NitfGearReviewsSelect<true>;
     nitf_loadouts: NitfLoadoutsSelect<false> | NitfLoadoutsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -447,12 +449,25 @@ export interface NitfLoadout {
   season: 'spring' | 'summer' | 'autumn' | 'winter';
   temp_range: string;
   description?: string | null;
-  items: {
-    item: number | NitfGearItem;
-    status: 'packed' | 'essential' | 'worn' | 'consumable';
-    custom_note?: string | null;
-    id?: string | null;
-  }[];
+  items?:
+    | {
+        item: number | NitfGearItem;
+        status: 'packed' | 'essential' | 'worn' | 'consumable';
+        custom_note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional: Whole gear sets carried in this loadout (all member items are included)
+   */
+  gear_sets?:
+    | {
+        gear_set: number | NitfGearSet;
+        status: 'packed' | 'essential' | 'worn' | 'consumable';
+        custom_note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Field dispatches where this loadout was carried
    */
@@ -540,6 +555,34 @@ export interface NitfGearReview {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_sets".
+ */
+export interface NitfGearSet {
+  id: number;
+  name: string;
+  slug: string;
+  category:
+    | 'shelter'
+    | 'sleep'
+    | 'cook'
+    | 'water'
+    | 'pack'
+    | 'apparel'
+    | 'navigation_tools'
+    | 'electronics'
+    | 'hygiene_repair';
+  spec_note?: string | null;
+  description?: string | null;
+  image?: (number | null) | NitfMedia;
+  /**
+   * Ordered list of gear items belonging to this set
+   */
+  items: (number | NitfGearItem)[];
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -601,6 +644,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'nitf_gear_items';
         value: number | NitfGearItem;
+      } | null)
+    | ({
+        relationTo: 'nitf_gear_sets';
+        value: number | NitfGearSet;
       } | null)
     | ({
         relationTo: 'nitf_gear_reviews';
@@ -871,6 +918,21 @@ export interface NitfGearItemsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_sets_select".
+ */
+export interface NitfGearSetsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  category?: T;
+  spec_note?: T;
+  description?: T;
+  image?: T;
+  items?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "nitf_gear_reviews_select".
  */
 export interface NitfGearReviewsSelect<T extends boolean = true> {
@@ -908,6 +970,14 @@ export interface NitfLoadoutsSelect<T extends boolean = true> {
     | T
     | {
         item?: T;
+        status?: T;
+        custom_note?: T;
+        id?: T;
+      };
+  gear_sets?:
+    | T
+    | {
+        gear_set?: T;
         status?: T;
         custom_note?: T;
         id?: T;
