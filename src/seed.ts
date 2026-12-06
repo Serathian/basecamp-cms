@@ -381,6 +381,30 @@ export async function seed(existingPayload?: Payload) {
       spec_note: 'G-1000 HeavyDuty Eco',
       notes: 'Durable bushcraft and trail reconnaissance pack.',
     },
+    {
+      name: 'Toaks Titanium 750ml Pot',
+      brand: 'Toaks',
+      category: 'cook' as const,
+      weight_grams: 110,
+      spec_note: '750ml Titanium • Bail Handle & Lid',
+      notes: 'Ultralight titanium pot sized for boiling snow or trail meals.',
+    },
+    {
+      name: 'Soto WindMaster Gas Burner',
+      brand: 'Soto',
+      category: 'cook' as const,
+      weight_grams: 67,
+      spec_note: 'Micro Regulator • 4Flex Pot Support',
+      notes: 'Wind-resistant canister burner with steady pressure regulation in cold air.',
+    },
+    {
+      name: 'Primus Folding Gas Stand',
+      brand: 'Primus',
+      category: 'cook' as const,
+      weight_grams: 25,
+      spec_note: 'Folding Tri-Leg • 100g/230g/450g Canisters',
+      notes: 'Stabilizes gas canisters on uneven forest floor and moss.',
+    },
   ]
 
   const gearMap: Record<string, any> = {}
@@ -433,6 +457,35 @@ export async function seed(existingPayload?: Payload) {
     }
   }
 
+  // 8b. Seed NitfGearSets
+  const potItem = gearMap['Toaks Titanium 750ml Pot']
+  const burnerItem = gearMap['Soto WindMaster Gas Burner']
+  const standItem = gearMap['Primus Folding Gas Stand']
+  let cookingSet: any
+  if (potItem && burnerItem && standItem) {
+    const existingSet = await payload.find({
+      collection: 'nitf_gear_sets',
+      where: { slug: { equals: 'cooking-set' } },
+      limit: 1,
+    })
+    if (existingSet.docs.length === 0) {
+      cookingSet = await payload.create({
+        collection: 'nitf_gear_sets',
+        data: {
+          name: 'Cooking Set',
+          slug: 'cooking-set',
+          category: 'cook',
+          spec_note: '3-piece ultralight canister cooking system',
+          description: 'Compact solo boil kit pairing titanium pot, wind-regulated canister burner, and stabilizer stand.',
+          items: [potItem.id, burnerItem.id, standItem.id],
+        },
+      })
+      console.log('✓ Created nitf_gear_set: Cooking Set')
+    } else {
+      cookingSet = existingSet.docs[0]
+    }
+  }
+
   // 9. Seed NitfLoadouts
   let autumnSoloLoadout: any
   let autumnReconLoadout: any
@@ -468,11 +521,58 @@ export async function seed(existingPayload?: Payload) {
               custom_note: 'Worn on back',
             },
           ],
+          ...(cookingSet
+            ? {
+                gear_sets: [
+                  {
+                    gear_set: cookingSet.id,
+                    status: 'packed' as const,
+                    custom_note: 'Nested inside 750ml titanium pot with 100g gas canister',
+                  },
+                ],
+              }
+            : {}),
         },
       })
       console.log('✓ Created nitf_loadout: Pirkanmaa Weekend Solo Loadout')
     } else {
       autumnSoloLoadout = existingLoadout.docs[0]
+      if (cookingSet) {
+        const existingGearSets = Array.isArray(autumnSoloLoadout.gear_sets)
+          ? autumnSoloLoadout.gear_sets
+          : []
+        const hasCookingSet = existingGearSets.some((entry: any) => {
+          const setId =
+            typeof entry?.gear_set === 'object' && entry?.gear_set !== null
+              ? entry.gear_set.id
+              : entry?.gear_set
+          return String(setId) === String(cookingSet.id)
+        })
+        if (!hasCookingSet) {
+          autumnSoloLoadout = await payload.update({
+            collection: 'nitf_loadouts',
+            id: autumnSoloLoadout.id,
+            data: {
+              gear_sets: [
+                ...existingGearSets.map((entry: any) => ({
+                  gear_set:
+                    typeof entry?.gear_set === 'object' && entry?.gear_set !== null
+                      ? entry.gear_set.id
+                      : entry?.gear_set,
+                  status: entry?.status || 'packed',
+                  ...(entry?.custom_note ? { custom_note: entry.custom_note } : {}),
+                })),
+                {
+                  gear_set: cookingSet.id,
+                  status: 'packed',
+                  custom_note: 'Nested inside 750ml titanium pot with 100g gas canister',
+                },
+              ],
+            },
+          })
+          console.log('✓ Attached Cooking Set to existing nitf_loadout: autumn-taiga-solo')
+        }
+      }
     }
 
     const existingRecon = await payload.find({

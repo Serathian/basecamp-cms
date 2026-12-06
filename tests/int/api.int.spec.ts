@@ -300,6 +300,7 @@ describe('Access control — nitf_publisher RBAC & API key auth', () => {
         | 'nitf_locations'
         | 'nitf_dispatches'
         | 'nitf_gear_items'
+        | 'nitf_gear_sets'
         | 'nitf_loadouts'
         | 'nitf_gear_reviews'
       id: number
@@ -396,6 +397,45 @@ describe('Access control — nitf_publisher RBAC & API key auth', () => {
         }),
       ).rejects.toThrow()
 
+      const gearSet = await payload.create({
+        collection: 'nitf_gear_sets',
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: {
+          name: `Test Gear Set ${suffix}`,
+          slug: `test-gear-set-${suffix}`,
+          category: 'shelter',
+          spec_note: 'Tarp kit',
+          items: [gear.id],
+        },
+      })
+      cleanup.push({ collection: 'nitf_gear_sets', id: gearSet.id })
+
+      const anonGearSets = await payload.find({
+        collection: 'nitf_gear_sets',
+        overrideAccess: false,
+        where: { id: { equals: gearSet.id } },
+      })
+      expect(anonGearSets.docs.map((s) => s.id)).toEqual([gearSet.id])
+
+      const updatedGearSet = await payload.update({
+        collection: 'nitf_gear_sets',
+        id: gearSet.id,
+        user: nitfPublisherUser,
+        overrideAccess: false,
+        data: { spec_note: 'Updated tarp kit' },
+      })
+      expect(updatedGearSet.spec_note).toBe('Updated tarp kit')
+
+      await expect(
+        payload.delete({
+          collection: 'nitf_gear_sets',
+          id: gearSet.id,
+          user: nitfPublisherUser,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
       const loadout = await payload.create({
         collection: 'nitf_loadouts',
         user: nitfPublisherUser,
@@ -406,6 +446,7 @@ describe('Access control — nitf_publisher RBAC & API key auth', () => {
           season: 'autumn',
           temp_range: '0C to 10C',
           items: [{ item: gear.id, status: 'packed' }],
+          gear_sets: [{ gear_set: gearSet.id, status: 'packed' }],
         },
       })
       cleanup.push({ collection: 'nitf_loadouts', id: loadout.id })
@@ -566,6 +607,12 @@ describe('API — basic queries across all active collections', () => {
     const gear = await payload.find({ collection: 'nitf_gear_items' })
     expect(gear).toBeDefined()
     expect(gear.docs.length).toBeGreaterThan(0)
+  })
+
+  it('fetches nitf_gear_sets', async () => {
+    const gearSets = await payload.find({ collection: 'nitf_gear_sets' })
+    expect(gearSets).toBeDefined()
+    expect(Array.isArray(gearSets.docs)).toBe(true)
   })
 })
 

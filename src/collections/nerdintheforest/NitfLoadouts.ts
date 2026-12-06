@@ -34,12 +34,39 @@ export const NitfLoadouts: CollectionConfig = {
     {
       name: 'items',
       type: 'array',
-      required: true,
       fields: [
         {
           name: 'item',
           type: 'relationship',
           relationTo: 'nitf_gear_items',
+          required: true,
+        },
+        {
+          name: 'status',
+          type: 'select',
+          required: true,
+          defaultValue: 'packed',
+          options: [
+            { label: 'Packed (carried in rucksack)', value: 'packed' },
+            { label: 'Essential (safety/nav gear)', value: 'essential' },
+            { label: 'Worn (worn on body/boots)', value: 'worn' },
+            { label: 'Consumable (food/fuel/water)', value: 'consumable' },
+          ],
+        },
+        { name: 'custom_note', type: 'text' },
+      ],
+    },
+    {
+      name: 'gear_sets',
+      type: 'array',
+      admin: {
+        description: 'Optional: Whole gear sets carried in this loadout (all member items are included)',
+      },
+      fields: [
+        {
+          name: 'gear_set',
+          type: 'relationship',
+          relationTo: 'nitf_gear_sets',
           required: true,
         },
         {
