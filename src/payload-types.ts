@@ -472,7 +472,16 @@ export interface NitfGearItem {
   id: number;
   name: string;
   brand: string;
-  category: 'shelter_sleep' | 'cook_water' | 'navigation_tools' | 'pack_apparel' | 'hygiene_repair';
+  category:
+    | 'shelter'
+    | 'sleep'
+    | 'cook'
+    | 'water'
+    | 'pack'
+    | 'apparel'
+    | 'navigation_tools'
+    | 'electronics'
+    | 'hygiene_repair';
   weight_grams: number;
   spec_note?: string | null;
   notes?: string | null;

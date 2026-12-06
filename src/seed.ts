@@ -360,7 +360,7 @@ export async function seed(existingPayload?: Payload) {
     {
       name: 'Akto 1P Tent',
       brand: 'Hilleberg',
-      category: 'shelter_sleep' as const,
+      category: 'shelter' as const,
       weight_grams: 1700,
       spec_note: 'Kerlon 1200 fabric • 4-Season Solo Tunnel',
       notes: 'Proven in high Nordic gale winds and driving taiga snow.',
@@ -368,7 +368,7 @@ export async function seed(existingPayload?: Payload) {
     {
       name: 'OmniLite Ti Stove',
       brand: 'Primus',
-      category: 'cook_water' as const,
+      category: 'cook' as const,
       weight_grams: 340,
       spec_note: 'Titanium casing • White gas / Canister gas',
       notes: 'Burns white gas reliably down to -25°C in Finnish sub-zero conditions.',
@@ -376,7 +376,7 @@ export async function seed(existingPayload?: Payload) {
     {
       name: 'Kånken No. 2 Rucksack 30L',
       brand: 'Fjällräven',
-      category: 'pack_apparel' as const,
+      category: 'pack' as const,
       weight_grams: 950,
       spec_note: 'G-1000 HeavyDuty Eco',
       notes: 'Durable bushcraft and trail reconnaissance pack.',

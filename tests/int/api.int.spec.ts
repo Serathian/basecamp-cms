@@ -374,7 +374,7 @@ describe('Access control — nitf_publisher RBAC & API key auth', () => {
         data: {
           name: `Test Tarp ${suffix}`,
           brand: 'FjallRaven',
-          category: 'shelter_sleep',
+          category: 'shelter',
           weight_grams: 450,
         },
       })

@@ -189,7 +189,7 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
         data: {
           name: 'Akto 1P Tent',
           brand: 'Hilleberg',
-          category: 'shelter_sleep',
+          category: 'shelter',
           weight_grams: 1700,
           spec_note: 'Kerlon 1200 • 4-Season Solo Tunnel',
           notes: 'Proven in gale-force winds on exposed crags.',
