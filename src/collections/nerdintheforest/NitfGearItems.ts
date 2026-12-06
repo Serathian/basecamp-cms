@@ -40,6 +40,28 @@ export const NitfGearItems: CollectionConfig = {
     { name: 'image', type: 'upload', relationTo: 'nitf_media' },
     { name: 'product_url', type: 'text' },
     {
+      name: 'affiliate_url',
+      type: 'text',
+      admin: {
+        description: 'Optional affiliate link URL (overrides product_url when present)',
+      },
+    },
+    {
+      name: 'merchant_name',
+      type: 'text',
+      admin: {
+        description: 'Optional merchant/retailer label shown on outbound links (e.g., REI, Fjällräven)',
+      },
+    },
+    {
+      name: 'is_affiliate',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Mark true when outbound link is an affiliate link (adds sponsored rel & disclosure)',
+      },
+    },
+    {
       name: 'reviews',
       type: 'join',
       collection: 'nitf_gear_reviews',

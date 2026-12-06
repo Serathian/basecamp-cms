@@ -352,6 +352,14 @@ export interface NitfDispatch {
   title: string;
   slug: string;
   /**
+   * Optional YouTube URL (watch, youtu.be, shorts, or embed). Turns this dispatch into a Field Film video dossier and auto-populates youtube_id.
+   */
+  youtube_url?: string | null;
+  /**
+   * Auto-extracted 11-character YouTube video ID.
+   */
+  youtube_id?: string | null;
+  /**
    * Date and time the article was published
    */
   published_at?: string | null;
@@ -502,6 +510,18 @@ export interface NitfGearItem {
   notes?: string | null;
   image?: (number | null) | NitfMedia;
   product_url?: string | null;
+  /**
+   * Optional affiliate link URL (overrides product_url when present)
+   */
+  affiliate_url?: string | null;
+  /**
+   * Optional merchant/retailer label shown on outbound links (e.g., REI, Fjällräven)
+   */
+  merchant_name?: string | null;
+  /**
+   * Mark true when outbound link is an affiliate link (adds sponsored rel & disclosure)
+   */
+  is_affiliate?: boolean | null;
   /**
    * Field reviews and durability logs linked to this gear item
    */
@@ -887,6 +907,8 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
   status?: T;
   title?: T;
   slug?: T;
+  youtube_url?: T;
+  youtube_id?: T;
   published_at?: T;
   start_date?: T;
   end_date?: T;
@@ -926,6 +948,9 @@ export interface NitfGearItemsSelect<T extends boolean = true> {
   notes?: T;
   image?: T;
   product_url?: T;
+  affiliate_url?: T;
+  merchant_name?: T;
+  is_affiliate?: T;
   reviews?: T;
   updatedAt?: T;
   createdAt?: T;
