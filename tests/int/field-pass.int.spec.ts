@@ -755,6 +755,115 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       })
       if (revokeEv.docs[0]) createdIds.polarEvents.push(Number(revokeEv.docs[0].id))
     })
+
+    it('splits comma-separated POLAR_PRODUCT_ID in checkout and protects upgraded lifetime passes from old subscription revocation', async () => {
+      const prevProductId = process.env.POLAR_PRODUCT_ID
+      process.env.POLAR_PRODUCT_ID = 'prod_monthly, prod_yearly, prod_lifetime'
+      process.env.POLAR_MOCK_MODE = 'false'
+      process.env.POLAR_ACCESS_TOKEN = 'polar_oat_test_multi'
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ id: 'chk_multi_1', url: 'https://checkout.polar.sh/chk_multi_1' }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+
+      try {
+        const chkRes = await callRest('POST', 'field-pass/checkout', {
+          body: { email: 'multi@example.com', returnTo: '/' },
+        })
+        expect(chkRes.status).toBe(200)
+        const [, init] = fetchSpy.mock.calls[0]
+        const sentBody = JSON.parse(String(init?.body || '{}'))
+        expect(sentBody.products).toEqual(['prod_monthly', 'prod_yearly', 'prod_lifetime'])
+
+        // Missing product_id on activation is ignored (no bypass)
+        const noProdEmail = `noprod-${Date.now()}@example.com`
+        const noProdWh = `wh_noprod_${Date.now()}`
+        const noProdBody = JSON.stringify({
+          type: 'order.paid',
+          data: { id: `ord_noprod_${Date.now()}`, customer: { email: noProdEmail } },
+        })
+        const noProdRes = await callRest('POST', 'field-pass/webhooks/polar', {
+          body: noProdBody,
+          headers: signPolarWebhook(noProdBody, noProdWh, Math.floor(Date.now() / 1000)),
+        })
+        expect(noProdRes.status).toBe(200)
+        expect((await noProdRes.json()).ignored).toBe(true)
+        const noProdPass = await payload.find({
+          collection: 'nitf_field_passes',
+          overrideAccess: true,
+          where: { email: { equals: noProdEmail } },
+        })
+        expect(noProdPass.docs).toHaveLength(0)
+
+        // Member upgrades to prod_lifetime -> later subscription.revoked for prod_monthly does NOT revoke lifetime pass
+        const upgEmail = `lifetime-${Date.now()}@example.com`
+        const upgCust = `cust_life_${Date.now()}`
+        const lifeWh = `wh_life_${Date.now()}`
+        const lifeBody = JSON.stringify({
+          type: 'order.paid',
+          data: {
+            id: `ord_life_${Date.now()}`,
+            product_id: 'prod_lifetime',
+            customer_id: upgCust,
+            customer: { id: upgCust, email: upgEmail },
+            amount: 5000,
+            currency: 'eur',
+          },
+        })
+        expect(
+          (
+            await callRest('POST', 'field-pass/webhooks/polar', {
+              body: lifeBody,
+              headers: signPolarWebhook(lifeBody, lifeWh, Math.floor(Date.now() / 1000)),
+            })
+          ).status,
+        ).toBe(200)
+
+        const oldSubWh = `wh_old_sub_${Date.now()}`
+        const oldSubBody = JSON.stringify({
+          type: 'subscription.revoked',
+          data: {
+            id: `sub_old_${Date.now()}`,
+            product_id: 'prod_monthly',
+            customer_id: upgCust,
+            customer: { id: upgCust, email: upgEmail },
+          },
+        })
+        expect(
+          (
+            await callRest('POST', 'field-pass/webhooks/polar', {
+              body: oldSubBody,
+              headers: signPolarWebhook(oldSubBody, oldSubWh, Math.floor(Date.now() / 1000)),
+            })
+          ).status,
+        ).toBe(200)
+
+        const lifePass = await payload.find({
+          collection: 'nitf_field_passes',
+          overrideAccess: true,
+          where: { email: { equals: upgEmail } },
+        })
+        expect(lifePass.docs).toHaveLength(1)
+        expect(lifePass.docs[0].status).toBe('active')
+        createdIds.fieldPasses.push(Number(lifePass.docs[0].id))
+
+        for (const wid of [noProdWh, lifeWh, oldSubWh]) {
+          const ev = await payload.find({
+            collection: 'nitf_polar_events',
+            overrideAccess: true,
+            where: { webhook_id: { equals: wid } },
+          })
+          if (ev.docs[0]) createdIds.polarEvents.push(Number(ev.docs[0].id))
+        }
+      } finally {
+        fetchSpy.mockRestore()
+        process.env.POLAR_PRODUCT_ID = prevProductId
+        process.env.POLAR_MOCK_MODE = 'true'
+      }
+    })
   })
 
   describe('Magic-Link Auth, Single-Use Atomicity, Dev Outbox & Session Fallbacks', () => {

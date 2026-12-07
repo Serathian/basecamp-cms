@@ -33,6 +33,13 @@ export interface CreateCheckoutResult {
   mode: 'mock' | 'polar'
 }
 
+export function getConfiguredPolarProductIds(): string[] {
+  return (process.env.POLAR_PRODUCT_ID || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+}
+
 export async function createPolarCheckout(args: {
   email?: string
   returnTo?: string
@@ -55,14 +62,14 @@ export async function createPolarCheckout(args: {
   }
 
   const accessToken = process.env.POLAR_ACCESS_TOKEN?.trim()
-  const productId = process.env.POLAR_PRODUCT_ID?.trim()
-  if (!accessToken || !productId) {
+  const productIds = getConfiguredPolarProductIds()
+  if (!accessToken || productIds.length === 0) {
     throw new Error('Polar checkout is not configured (missing POLAR_ACCESS_TOKEN or POLAR_PRODUCT_ID)')
   }
 
   const successUrl = `${frontendUrl}/field-pass?checkout=success&checkout_id={CHECKOUT_ID}&returnTo=${encodeURIComponent(safeReturnTo)}`
   const body: Record<string, unknown> = {
-    products: [productId],
+    products: productIds,
     success_url: successUrl,
     metadata: {
       tier: 'field_pass',

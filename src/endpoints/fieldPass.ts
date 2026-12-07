@@ -14,6 +14,7 @@ import {
   createPolarCheckout,
   extractPolarAmountCents,
   extractPolarEmail,
+  getConfiguredPolarProductIds,
   getFrontendBaseUrl,
   isPolarMockMode,
   sanitizeReturnPath,
@@ -200,6 +201,8 @@ async function revokeFieldPass(args: {
   polarOrderId?: string | null
   polarCheckoutId?: string | null
   polarCustomerId?: string | null
+  polarProductId?: string | null
+  isSubscriptionRevocation?: boolean
   email?: string | null
 }) {
   const { req } = args
@@ -246,6 +249,21 @@ async function revokeFieldPass(args: {
   }
 
   if (!existing) return null
+
+  // Never let a Polar webhook revoke a manually granted pass
+  if (existing.source === 'manual') {
+    return null
+  }
+
+  // On subscription revocation, do not revoke if the member has since upgraded to a different product (e.g. lifetime)
+  if (
+    args.isSubscriptionRevocation &&
+    existing.polar_product_id &&
+    args.polarProductId &&
+    existing.polar_product_id !== args.polarProductId
+  ) {
+    return null
+  }
 
   return req.payload.update({
     collection: 'nitf_field_passes',
@@ -410,15 +428,12 @@ export const fieldPassEndpoints: Endpoint[] = [
           (eventType === 'subscription.updated' &&
             (data.status === 'revoked' || data.status === 'unpaid'))
 
+        const configuredProductIds = getConfiguredPolarProductIds()
+
         if (isPaidOrder || isActiveSubscription) {
-          const configuredProductIds = (process.env.POLAR_PRODUCT_ID || '')
-            .split(',')
-            .map((id) => id.trim())
-            .filter(Boolean)
           if (
             configuredProductIds.length > 0 &&
-            polarProductId &&
-            !configuredProductIds.includes(polarProductId)
+            (!polarProductId || !configuredProductIds.includes(polarProductId))
           ) {
             return Response.json({ received: true, ignored: true })
           }
@@ -467,12 +482,21 @@ export const fieldPassEndpoints: Endpoint[] = [
         }
 
         if (isRefundedOrder || isRevokedSubscription) {
+          if (
+            configuredProductIds.length > 0 &&
+            polarProductId &&
+            !configuredProductIds.includes(polarProductId)
+          ) {
+            return Response.json({ received: true, ignored: true })
+          }
           const email = extractPolarEmail(data)
           await revokeFieldPass({
             req,
             polarOrderId: isRefundedOrder ? polarOrderId : null,
             polarCheckoutId,
             polarCustomerId,
+            polarProductId,
+            isSubscriptionRevocation: isRevokedSubscription,
             email,
           })
           return Response.json({ received: true })
