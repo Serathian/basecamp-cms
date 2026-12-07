@@ -199,6 +199,7 @@ async function revokeFieldPass(args: {
   req: PayloadRequest
   polarOrderId?: string | null
   polarCheckoutId?: string | null
+  polarCustomerId?: string | null
   email?: string | null
 }) {
   const { req } = args
@@ -220,6 +221,16 @@ async function revokeFieldPass(args: {
       overrideAccess: true,
       limit: 1,
       where: { polar_checkout_id: { equals: args.polarCheckoutId } },
+    })
+    existing = res.docs[0] ?? null
+  }
+
+  if (!existing && args.polarCustomerId) {
+    const res = await req.payload.find({
+      collection: 'nitf_field_passes',
+      overrideAccess: true,
+      limit: 1,
+      where: { polar_customer_id: { equals: args.polarCustomerId } },
     })
     existing = res.docs[0] ?? null
   }
@@ -388,13 +399,27 @@ export const fieldPassEndpoints: Endpoint[] = [
         const isPaidOrder =
           eventType === 'order.paid' ||
           (eventType === 'order.created' && (data.paid === true || data.status === 'paid'))
+        const isActiveSubscription =
+          eventType === 'subscription.active' ||
+          (eventType === 'subscription.updated' && data.status === 'active')
         const isRefundedOrder =
           eventType === 'order.refunded' ||
           (eventType === 'order.updated' && data.status === 'refunded')
+        const isRevokedSubscription =
+          eventType === 'subscription.revoked' ||
+          (eventType === 'subscription.updated' &&
+            (data.status === 'revoked' || data.status === 'unpaid'))
 
-        if (isPaidOrder) {
-          const configuredProductId = process.env.POLAR_PRODUCT_ID?.trim()
-          if (configuredProductId && polarProductId && polarProductId !== configuredProductId) {
+        if (isPaidOrder || isActiveSubscription) {
+          const configuredProductIds = (process.env.POLAR_PRODUCT_ID || '')
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean)
+          if (
+            configuredProductIds.length > 0 &&
+            polarProductId &&
+            !configuredProductIds.includes(polarProductId)
+          ) {
             return Response.json({ received: true, ignored: true })
           }
 
@@ -414,37 +439,40 @@ export const fieldPassEndpoints: Endpoint[] = [
             email,
             source: 'polar',
             polarCustomerId,
-            polarOrderId,
+            polarOrderId: isPaidOrder ? polarOrderId : undefined,
             polarCheckoutId,
             polarProductId,
             amountCents,
             currency,
           })
 
-          const safeReturnTo = sanitizeReturnPath(metadataObj?.return_to, '/')
-          try {
-            await issueMagicLinkForMember({
-              req,
-              email: member.email,
-              membershipId: member.id,
-              redirectTo: safeReturnTo,
-              kind: 'welcome',
-            })
-          } catch (mailErr) {
-            req.payload.logger.error(
-              `Field Pass welcome email failed for ${member.email}: ${mailErr}`,
-            )
+          if (isPaidOrder) {
+            const safeReturnTo = sanitizeReturnPath(metadataObj?.return_to, '/')
+            try {
+              await issueMagicLinkForMember({
+                req,
+                email: member.email,
+                membershipId: member.id,
+                redirectTo: safeReturnTo,
+                kind: 'welcome',
+              })
+            } catch (mailErr) {
+              req.payload.logger.error(
+                `Field Pass welcome email failed for ${member.email}: ${mailErr}`,
+              )
+            }
           }
 
           return Response.json({ received: true })
         }
 
-        if (isRefundedOrder) {
+        if (isRefundedOrder || isRevokedSubscription) {
           const email = extractPolarEmail(data)
           await revokeFieldPass({
             req,
-            polarOrderId,
+            polarOrderId: isRefundedOrder ? polarOrderId : null,
             polarCheckoutId,
+            polarCustomerId,
             email,
           })
           return Response.json({ received: true })
@@ -759,6 +787,185 @@ export const fieldPassEndpoints: Endpoint[] = [
         exists: true,
         locked: isLocked && !access.hasAccess,
       })
+    },
+  },
+
+  // 8b. GET /api/field-pass/dispatch-teasers
+  // Returns anonymized teaser stubs for published locked dispatches so anonymous
+  // visitors can see that quiet dispatches exist on /ledger (hero image + area tag)
+  // without transferring any title, slug, excerpt, content, stats, or location details.
+  {
+    path: '/field-pass/dispatch-teasers',
+    method: 'get',
+    handler: async (req) => {
+      const headers = new Headers({ 'Cache-Control': 'private, no-store' })
+      const access = await resolveFieldPassAccess(req)
+      if (access.hasAccess) {
+        return Response.json({ docs: [] }, { headers })
+      }
+
+      const lockedDispatchIds = await getLockedDispatchIds(req)
+      if (lockedDispatchIds.length === 0) {
+        return Response.json({ docs: [] }, { headers })
+      }
+
+      const drizzle = (
+        req.payload.db as unknown as {
+          drizzle?: {
+            execute: (query: ReturnType<typeof sql>) => Promise<{ rows?: Array<Record<string, unknown>> }>
+          }
+        }
+      ).drizzle
+
+      if (!drizzle) {
+        return Response.json({ docs: [] }, { headers })
+      }
+
+      const idList = sql.join(
+        lockedDispatchIds.map((id) => sql`${id}`),
+        sql`, `,
+      )
+
+      const res = await drizzle.execute(sql`
+        SELECT
+          COALESCE(
+            (
+              SELECT a.name
+              FROM nitf_dispatches_rels r
+              INNER JOIN nitf_locations l ON l.id = r.nitf_locations_id
+              INNER JOIN nitf_areas a ON a.id = l.area_id
+              WHERE r.parent_id = d.id
+                AND r.path = 'locations'
+              ORDER BY r."order" ASC NULLS LAST, r.id ASC
+              LIMIT 1
+            ),
+            (
+              SELECT a.name
+              FROM nitf_dispatches_gallery g
+              INNER JOIN nitf_locations l ON l.id = g.location_id
+              INNER JOIN nitf_areas a ON a.id = l.area_id
+              WHERE g._parent_id = d.id
+                AND g.location_id IS NOT NULL
+              ORDER BY g._order ASC NULLS LAST, g.id ASC
+              LIMIT 1
+            )
+          ) AS area_name,
+          m.url AS hero_image_url,
+          m.filename AS hero_image_filename,
+          COALESCE(d.published_at, d.created_at) AS published_at
+        FROM nitf_dispatches d
+        LEFT JOIN nitf_media m ON m.id = d.hero_image_id
+        WHERE d.status = 'published'
+          AND d.id IN (${idList})
+        ORDER BY COALESCE(d.published_at, d.created_at) DESC
+      `)
+
+      const docs = (res.rows ?? []).map((row, index) => {
+        const rawUrl = typeof row.hero_image_url === 'string' && row.hero_image_url.trim()
+          ? row.hero_image_url.trim()
+          : null
+        const rawFilename = typeof row.hero_image_filename === 'string' && row.hero_image_filename.trim()
+          ? row.hero_image_filename.trim()
+          : null
+        const heroImageUrl = rawUrl ?? (rawFilename ? `/api/nitf_media/file/${encodeURIComponent(rawFilename)}` : null)
+        const areaName = typeof row.area_name === 'string' && row.area_name.trim()
+          ? row.area_name.trim()
+          : null
+        let publishedAt: string | null = null
+        if (row.published_at instanceof Date && !Number.isNaN(row.published_at.getTime())) {
+          publishedAt = row.published_at.toISOString()
+        } else if (typeof row.published_at === 'string' && row.published_at.trim()) {
+          const parsed = new Date(row.published_at.trim().replace(' ', 'T'))
+          publishedAt = !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : null
+        }
+
+        return {
+          id: `locked-dispatch-${index + 1}`,
+          locked: true as const,
+          areaName,
+          heroImageUrl,
+          publishedAt,
+        }
+      })
+
+      return Response.json({ docs }, { headers })
+    },
+  },
+
+  // 8c. GET /api/field-pass/location-teasers
+  // Returns anonymized teaser stubs for field_pass quiet locations so anonymous
+  // visitors can see blurred quiet place cards in the Recently Updated carousel
+  // without transferring name, slug, coordinates, amenities, category, or cover image.
+  {
+    path: '/field-pass/location-teasers',
+    method: 'get',
+    handler: async (req) => {
+      const headers = new Headers({ 'Cache-Control': 'private, no-store' })
+      const access = await resolveFieldPassAccess(req)
+      if (access.hasAccess) {
+        return Response.json({ docs: [] }, { headers })
+      }
+
+      const drizzle = (
+        req.payload.db as unknown as {
+          drizzle?: {
+            execute: (query: ReturnType<typeof sql>) => Promise<{ rows?: Array<Record<string, unknown>> }>
+          }
+        }
+      ).drizzle
+
+      if (!drizzle) {
+        return Response.json({ docs: [] }, { headers })
+      }
+
+      const res = await drizzle.execute(sql`
+        SELECT
+          a.name AS area_name,
+          a.slug AS area_slug,
+          COALESCE(
+            (
+              SELECT MAX(COALESCE(d.published_at, d.created_at))
+              FROM nitf_dispatches_rels r
+              INNER JOIN nitf_dispatches d ON d.id = r.parent_id
+              WHERE r.nitf_locations_id = l.id
+                AND r.path = 'locations'
+                AND d.status = 'published'
+            ),
+            l.updated_at,
+            l.created_at
+          ) AS effective_updated_at
+        FROM nitf_locations l
+        LEFT JOIN nitf_areas a ON a.id = l.area_id
+        WHERE l.access_tier = 'field_pass'
+          AND LOWER(COALESCE(l.category::text, '')) <> 'trailhead'
+        ORDER BY effective_updated_at DESC
+      `)
+
+      const docs = (res.rows ?? []).map((row, index) => {
+        const areaName = typeof row.area_name === 'string' && row.area_name.trim()
+          ? row.area_name.trim()
+          : null
+        const areaSlug = typeof row.area_slug === 'string' && row.area_slug.trim()
+          ? row.area_slug.trim()
+          : null
+        let updatedAt: string | null = null
+        if (row.effective_updated_at instanceof Date && !Number.isNaN(row.effective_updated_at.getTime())) {
+          updatedAt = row.effective_updated_at.toISOString()
+        } else if (typeof row.effective_updated_at === 'string' && row.effective_updated_at.trim()) {
+          const parsed = new Date(row.effective_updated_at.trim().replace(' ', 'T'))
+          updatedAt = !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : null
+        }
+
+        return {
+          id: `locked-location-${index + 1}`,
+          locked: true as const,
+          areaName,
+          areaSlug,
+          updatedAt,
+        }
+      })
+
+      return Response.json({ docs }, { headers })
     },
   },
 

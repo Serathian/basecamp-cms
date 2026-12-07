@@ -305,10 +305,10 @@ export async function getLockedMediaIds(req?: PayloadRequest | null): Promise<nu
       public_media AS (
         SELECT cover_image_id AS media_id FROM nitf_locations WHERE access_tier = 'public' AND cover_image_id IS NOT NULL
         UNION
+        -- Published dispatch hero images are allowed for public & locked teaser cards
         SELECT hero_image_id AS media_id FROM nitf_dispatches d
         WHERE d.status = 'published'
           AND d.hero_image_id IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM locked_dispatches ld WHERE ld.d_id = d.id)
         UNION
         SELECT g.image_id AS media_id FROM nitf_dispatches_gallery g
         INNER JOIN nitf_dispatches d ON d.id = g._parent_id
@@ -324,10 +324,6 @@ export async function getLockedMediaIds(req?: PayloadRequest | null): Promise<nu
       ),
       private_only_media AS (
         SELECT cover_image_id AS media_id FROM nitf_locations WHERE access_tier = 'field_pass' AND cover_image_id IS NOT NULL
-        UNION
-        SELECT hero_image_id AS media_id FROM nitf_dispatches d
-        WHERE d.hero_image_id IS NOT NULL
-          AND EXISTS (SELECT 1 FROM locked_dispatches ld WHERE ld.d_id = d.id)
         UNION
         SELECT g.image_id AS media_id FROM nitf_dispatches_gallery g
         WHERE g.image_id IS NOT NULL

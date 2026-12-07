@@ -683,6 +683,78 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       })
       if (ev.docs[0]) createdIds.polarEvents.push(Number(ev.docs[0].id))
     })
+
+    it('activates on subscription.active and revokes on subscription.revoked', async () => {
+      const email = `sub-member-${Date.now()}@example.com`
+      const customerId = `cust_sub_${Date.now()}`
+      const activeWhId = `wh_sub_active_${Date.now()}`
+      const activeBody = JSON.stringify({
+        type: 'subscription.active',
+        data: {
+          id: `sub_${Date.now()}`,
+          status: 'active',
+          product_id: 'prod_field_pass_test',
+          customer_id: customerId,
+          customer: { id: customerId, email },
+          amount: 200,
+          currency: 'eur',
+        },
+      })
+
+      const activeRes = await callRest('POST', 'field-pass/webhooks/polar', {
+        body: activeBody,
+        headers: signPolarWebhook(activeBody, activeWhId, Math.floor(Date.now() / 1000)),
+      })
+      expect(activeRes.status).toBe(200)
+
+      const passAfterActive = await payload.find({
+        collection: 'nitf_field_passes',
+        overrideAccess: true,
+        where: { email: { equals: email } },
+      })
+      expect(passAfterActive.docs).toHaveLength(1)
+      expect(passAfterActive.docs[0].status).toBe('active')
+      createdIds.fieldPasses.push(Number(passAfterActive.docs[0].id))
+
+      const activeEv = await payload.find({
+        collection: 'nitf_polar_events',
+        overrideAccess: true,
+        where: { webhook_id: { equals: activeWhId } },
+      })
+      if (activeEv.docs[0]) createdIds.polarEvents.push(Number(activeEv.docs[0].id))
+
+      // Deliver subscription.revoked -> revokes access by polarCustomerId/email
+      const revokeWhId = `wh_sub_revoked_${Date.now()}`
+      const revokeBody = JSON.stringify({
+        type: 'subscription.revoked',
+        data: {
+          id: `sub_${Date.now()}`,
+          status: 'revoked',
+          product_id: 'prod_field_pass_test',
+          customer_id: customerId,
+          customer: { id: customerId, email },
+        },
+      })
+      const revokeRes = await callRest('POST', 'field-pass/webhooks/polar', {
+        body: revokeBody,
+        headers: signPolarWebhook(revokeBody, revokeWhId, Math.floor(Date.now() / 1000)),
+      })
+      expect(revokeRes.status).toBe(200)
+
+      const passAfterRevoke = await payload.find({
+        collection: 'nitf_field_passes',
+        overrideAccess: true,
+        where: { email: { equals: email } },
+      })
+      expect(passAfterRevoke.docs[0].status).toBe('revoked')
+
+      const revokeEv = await payload.find({
+        collection: 'nitf_polar_events',
+        overrideAccess: true,
+        where: { webhook_id: { equals: revokeWhId } },
+      })
+      if (revokeEv.docs[0]) createdIds.polarEvents.push(Number(revokeEv.docs[0].id))
+    })
   })
 
   describe('Magic-Link Auth, Single-Use Atomicity, Dev Outbox & Session Fallbacks', () => {
@@ -1028,7 +1100,8 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       expect(anonMediaIds).toContain(publicMediaId)
       expect(anonMediaIds).not.toContain(gpxMediaId)
       expect(anonMediaIds).not.toContain(privateLocCoverMediaId)
-      expect(anonMediaIds).not.toContain(privateDispatchHeroMediaId)
+      // Published locked dispatch hero images remain publicly viewable for blurred teaser cards
+      expect(anonMediaIds).toContain(privateDispatchHeroMediaId)
 
       const anonGpxById = await callRest('GET', `nitf_media/${gpxMediaId}`)
       expect([403, 404]).toContain(anonGpxById.status)
@@ -1474,6 +1547,85 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
           { headers: { [FIELD_PASS_HEADER_NAME]: memberToken } },
         )
         expect(memberJoinSort.status).toBe(200)
+      })
+
+      it('returns zero-leak anonymized dispatch teasers for anonymous callers and empty docs for Field Pass members', async () => {
+        const anonRes = await callRest('GET', 'field-pass/dispatch-teasers')
+        expect(anonRes.status).toBe(200)
+        expect(anonRes.headers.get('cache-control')).toContain('no-store')
+
+        const anonJson = await anonRes.json()
+        expect(Array.isArray(anonJson.docs)).toBe(true)
+        expect(anonJson.docs.length).toBeGreaterThanOrEqual(1)
+
+        // Every teaser stub must ONLY carry the whitelisted non-sensitive keys
+        const allowedKeys = ['areaName', 'heroImageUrl', 'id', 'locked', 'publishedAt']
+        for (const doc of anonJson.docs) {
+          expect(Object.keys(doc).sort()).toEqual(allowedKeys)
+          expect(doc.locked).toBe(true)
+          expect(doc.id).toMatch(/^locked-dispatch-\d+$/)
+          if (doc.publishedAt !== null) {
+            expect(doc.publishedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+          }
+        }
+
+        // Serialized payload must NEVER leak private dispatch title, slug, excerpt, content, or private location name
+        const serialized = JSON.stringify(anonJson)
+        expect(serialized).not.toContain('Secret Ridge Night')
+        expect(serialized).not.toContain(privateDispatchSlug)
+        expect(serialized).not.toContain('Secret Ridge Shelter')
+        expect(serialized).not.toContain('61.49')
+
+        // Public area name of our test fixture should appear
+        expect(
+          anonJson.docs.some((d: { areaName: string | null }) => d.areaName?.startsWith('FP Test Region ')),
+        ).toBe(true)
+
+        // Field Pass members receive empty teasers (they get full dispatches from /api/nitf_dispatches)
+        const memberRes = await callRest('GET', 'field-pass/dispatch-teasers', {
+          headers: { [FIELD_PASS_HEADER_NAME]: memberToken },
+        })
+        expect(memberRes.status).toBe(200)
+        const memberJson = await memberRes.json()
+        expect(memberJson.docs).toEqual([])
+      })
+
+      it('returns zero-leak anonymized location teasers for anonymous callers and empty docs for Field Pass members', async () => {
+        const anonRes = await callRest('GET', 'field-pass/location-teasers')
+        expect(anonRes.status).toBe(200)
+        expect(anonRes.headers.get('cache-control')).toContain('no-store')
+
+        const anonJson = await anonRes.json()
+        expect(Array.isArray(anonJson.docs)).toBe(true)
+        expect(anonJson.docs.length).toBeGreaterThanOrEqual(1)
+
+        const allowedKeys = ['areaName', 'areaSlug', 'id', 'locked', 'updatedAt']
+        for (const doc of anonJson.docs) {
+          expect(Object.keys(doc).sort()).toEqual(allowedKeys)
+          expect(doc.locked).toBe(true)
+          expect(doc.id).toMatch(/^locked-location-\d+$/)
+          if (doc.updatedAt !== null) {
+            expect(doc.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+          }
+        }
+
+        // Serialized payload must NEVER leak private location name, slug, coordinates, or summary
+        const serialized = JSON.stringify(anonJson)
+        expect(serialized).not.toContain('Secret Ridge Shelter')
+        expect(serialized).not.toContain(privateLocSlug)
+        expect(serialized).not.toContain('61.49')
+
+        expect(
+          anonJson.docs.some((d: { areaName: string | null }) => d.areaName?.startsWith('FP Test Region ')),
+        ).toBe(true)
+
+        // Field Pass members receive empty teasers (they get full locations from /api/nitf_locations)
+        const memberRes = await callRest('GET', 'field-pass/location-teasers', {
+          headers: { [FIELD_PASS_HEADER_NAME]: memberToken },
+        })
+        expect(memberRes.status).toBe(200)
+        const memberJson = await memberRes.json()
+        expect(memberJson.docs).toEqual([])
       })
     })
   })
