@@ -603,6 +603,124 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       expect(fetched.extra_items?.[1]?.name).toBe('USB-A Micro Cable')
       expect(fetched.extra_items?.[1]?.weight_grams).toBeNull()
     })
+
+    it('stores seasonal_items and seasonal tags on extra_items in a gear set', async () => {
+      const hammock = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Test Blackbird Hammock',
+          brand: 'Warbonnet',
+          category: 'shelter',
+          weight_grams: 620,
+        },
+      })
+      createdItemIds.push(Number(hammock.id))
+
+      const tarp = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Test Dyneema Tarp',
+          brand: 'DD',
+          category: 'shelter',
+          weight_grams: 340,
+        },
+      })
+      createdItemIds.push(Number(tarp.id))
+
+      const underquilt = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Test Revolt Underquilt',
+          brand: 'Enlightened Equipment',
+          category: 'sleep',
+          weight_grams: 540,
+        },
+      })
+      createdItemIds.push(Number(underquilt.id))
+
+      const foamPad = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: 'Test Z-Lite Foam Pad',
+          brand: 'Therm-a-Rest',
+          category: 'sleep',
+          weight_grams: 410,
+        },
+      })
+      createdItemIds.push(Number(foamPad.id))
+
+      const hammockSet = await payload.create({
+        collection: 'nitf_gear_sets',
+        data: {
+          name: 'Seasonal Hammock Setup',
+          slug: `seasonal-hammock-setup-${Date.now()}`,
+          category: 'shelter',
+          items: [hammock.id, tarp.id],
+          seasonal_items: [
+            {
+              seasons: ['spring', 'autumn', 'winter'],
+              item: underquilt.id,
+              note: 'Cold-season bottom quilt',
+            },
+            {
+              seasons: ['summer'],
+              item: foamPad.id,
+              note: 'Warm-weather foam pad',
+            },
+          ],
+          extra_items: [
+            {
+              name: 'Tree Straps',
+              weight_grams: 48,
+            },
+            {
+              name: 'Reflective Frost Skirt',
+              weight_grams: 65,
+              seasons: ['winter'],
+            },
+          ],
+        },
+      })
+      createdSetIds.push(Number(hammockSet.id))
+
+      const fetched = await payload.findByID({
+        collection: 'nitf_gear_sets',
+        id: hammockSet.id,
+        depth: 1,
+      })
+
+      expect(fetched.items).toHaveLength(2)
+      expect(fetched.seasonal_items).toHaveLength(2)
+      expect(fetched.seasonal_items?.[0]?.seasons).toEqual(['spring', 'autumn', 'winter'])
+      expect((fetched.seasonal_items?.[0]?.item as any)?.name).toBe('Test Revolt Underquilt')
+      expect(fetched.seasonal_items?.[1]?.seasons).toEqual(['summer'])
+      expect((fetched.seasonal_items?.[1]?.item as any)?.name).toBe('Test Z-Lite Foam Pad')
+      expect(fetched.extra_items).toHaveLength(2)
+      expect(fetched.extra_items?.[0]?.seasons ?? []).toEqual([])
+      expect(fetched.extra_items?.[1]?.seasons).toEqual(['winter'])
+
+      const loadout = await payload.create({
+        collection: 'nitf_loadouts',
+        data: {
+          title: 'Chilly Summer Hang Override',
+          slug: `chilly-summer-hang-${Date.now()}`,
+          season: 'summer',
+          temp_range: '4°C to 16°C',
+          gear_sets: [
+            {
+              gear_set: hammockSet.id,
+              season_variant: 'autumn',
+              status: 'packed',
+            },
+          ],
+        },
+      })
+      try {
+        expect(loadout.gear_sets?.[0]?.season_variant).toBe('autumn')
+      } finally {
+        await payload.delete({ collection: 'nitf_loadouts', id: loadout.id })
+      }
+    })
   })
 
   describe('YouTube Dispatch Dossiers & Gear Affiliate Links', () => {

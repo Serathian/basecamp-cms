@@ -70,6 +70,21 @@ export const NitfLoadouts: CollectionConfig = {
           required: true,
         },
         {
+          name: 'season_variant',
+          type: 'select',
+          required: false,
+          options: [
+            { label: 'Spring', value: 'spring' },
+            { label: 'Summer', value: 'summer' },
+            { label: 'Autumn', value: 'autumn' },
+            { label: 'Winter', value: 'winter' },
+          ],
+          admin: {
+            description:
+              'Optional seasonal variant to pack for this gear set (defaults to the loadout season when left blank)',
+          },
+        },
+        {
           name: 'status',
           type: 'select',
           required: true,
