@@ -12,6 +12,8 @@ import * as migration_20261204_082000_split_gear_categories from './20261204_082
 import * as migration_20261206_120000_add_nitf_gear_sets from './20261206_120000_add_nitf_gear_sets';
 import * as migration_20261206_124945_add_affiliate_and_nitf_videos from './20261206_124945_add_affiliate_and_nitf_videos';
 import * as migration_20261206_173000_add_gear_set_extra_items from './20261206_173000_add_gear_set_extra_items';
+import * as migration_20261207_110840_add_gear_set_seasonal_items from './20261207_110840_add_gear_set_seasonal_items';
+import * as migration_20261207_113843_add_loadout_gear_set_season_variant from './20261207_113843_add_loadout_gear_set_season_variant';
 
 export const migrations = [
   {
@@ -77,11 +79,21 @@ export const migrations = [
   {
     up: migration_20261206_124945_add_affiliate_and_nitf_videos.up,
     down: migration_20261206_124945_add_affiliate_and_nitf_videos.down,
-    name: '20261206_124945_add_affiliate_and_nitf_videos'
+    name: '20261206_124945_add_affiliate_and_nitf_videos',
   },
   {
     up: migration_20261206_173000_add_gear_set_extra_items.up,
     down: migration_20261206_173000_add_gear_set_extra_items.down,
-    name: '20261206_173000_add_gear_set_extra_items'
+    name: '20261206_173000_add_gear_set_extra_items',
+  },
+  {
+    up: migration_20261207_110840_add_gear_set_seasonal_items.up,
+    down: migration_20261207_110840_add_gear_set_seasonal_items.down,
+    name: '20261207_110840_add_gear_set_seasonal_items',
+  },
+  {
+    up: migration_20261207_113843_add_loadout_gear_set_season_variant.up,
+    down: migration_20261207_113843_add_loadout_gear_set_season_variant.down,
+    name: '20261207_113843_add_loadout_gear_set_season_variant'
   },
 ];

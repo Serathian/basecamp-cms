@@ -471,6 +471,10 @@ export interface NitfLoadout {
   gear_sets?:
     | {
         gear_set: number | NitfGearSet;
+        /**
+         * Optional seasonal variant to pack for this gear set (defaults to the loadout season when left blank)
+         */
+        season_variant?: ('spring' | 'summer' | 'autumn' | 'winter') | null;
         status: 'packed' | 'essential' | 'worn' | 'consumable';
         custom_note?: string | null;
         id?: string | null;
@@ -595,9 +599,20 @@ export interface NitfGearSet {
   description?: string | null;
   image?: (number | null) | NitfMedia;
   /**
-   * Ordered list of tracked gear items belonging to this set
+   * Core tracked gear items always included in this set across all seasons
    */
   items?: (number | NitfGearItem)[] | null;
+  /**
+   * Tracked gear items conditionally included only in specific seasons (e.g., Underquilt for spring/autumn/winter or Foam Pad for summer)
+   */
+  seasonal_items?:
+    | {
+        seasons: ('spring' | 'summer' | 'autumn' | 'winter')[];
+        item: number | NitfGearItem;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Lightweight accessories, cables, or consumables inside this set that are not tracked as standalone gear items (e.g., BIC lighter, USB-C cable)
    */
@@ -609,6 +624,10 @@ export interface NitfGearSet {
          */
         weight_grams?: number | null;
         note?: string | null;
+        /**
+         * Optional seasons when this item applies (leave empty if included in all seasons)
+         */
+        seasons?: ('spring' | 'summer' | 'autumn' | 'winter')[] | null;
         id?: string | null;
       }[]
     | null;
@@ -967,12 +986,21 @@ export interface NitfGearSetsSelect<T extends boolean = true> {
   description?: T;
   image?: T;
   items?: T;
+  seasonal_items?:
+    | T
+    | {
+        seasons?: T;
+        item?: T;
+        note?: T;
+        id?: T;
+      };
   extra_items?:
     | T
     | {
         name?: T;
         weight_grams?: T;
         note?: T;
+        seasons?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1025,6 +1053,7 @@ export interface NitfLoadoutsSelect<T extends boolean = true> {
     | T
     | {
         gear_set?: T;
+        season_variant?: T;
         status?: T;
         custom_note?: T;
         id?: T;
