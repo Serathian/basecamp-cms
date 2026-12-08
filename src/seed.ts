@@ -204,6 +204,7 @@ export async function seed(existingPayload?: Payload) {
 
   // 6. Seed NitfLocations in Pirkanmaa, Finland
   const pirkanmaaId = areaMap['pirkanmaa']?.id
+  const koliId = areaMap['koli-national-park']?.id
 
   // 6a. Trailhead: Savontie P-alue (Birgitan polku, Lempäälä)
   let savontieTrailhead: any
@@ -219,6 +220,7 @@ export async function seed(existingPayload?: Payload) {
         name: 'Savontie P-alue (Birgitan polku)',
         slug: 'savontie-trailhead',
         area: pirkanmaaId,
+        access_tier: 'public',
         category: 'trailhead',
         latitude: 61.398,
         longitude: 23.892,
@@ -246,6 +248,7 @@ export async function seed(existingPayload?: Payload) {
         name: 'Kankimäki P-alue (Helvetinjärvi)',
         slug: 'kankimaki-trailhead',
         area: pirkanmaaId,
+        access_tier: 'public',
         category: 'trailhead',
         latitude: 62.038,
         longitude: 23.832,
@@ -264,6 +267,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Vähä-Riutan laavu',
       slug: 'vaha-riutta-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 61.4045,
       longitude: 23.9085,
@@ -276,6 +280,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Vähä-Kauas laavu',
       slug: 'vaha-kauas-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 61.3665,
       longitude: 23.9246,
@@ -288,6 +293,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Kirskaanniemi laavu',
       slug: 'kirskaanniemi-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 61.4079,
       longitude: 23.7745,
@@ -299,6 +305,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Helvetinkolu laavu',
       slug: 'helvetinkolu-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 62.0306,
       longitude: 23.8447,
@@ -311,6 +318,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Kintulammi lähde',
       slug: 'kintulammi-lahde',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'springhead' as const,
       latitude: 61.608,
       longitude: 23.982,
@@ -322,6 +330,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Pirunkirkko näköalapaikka',
       slug: 'pirunkirkko-nakoalapaikka',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'viewpoint' as const,
       latitude: 61.996,
       longitude: 23.812,
@@ -330,6 +339,39 @@ export async function seed(existingPayload?: Payload) {
       amenities: ['lake_view' as const],
       trailhead: kankimakiTrailhead?.id,
     },
+    {
+      name: 'Pirkanmaa Quiet Ridge Bivouac',
+      slug: 'pirkanmaa-quiet-ridge',
+      area: pirkanmaaId,
+      access_tier: 'field_pass' as const,
+      category: 'shelter' as const,
+      latitude: 61.7142,
+      longitude: 23.9415,
+      elevation: 178,
+      shelter_capacity: 2,
+      tent_spaces: 2,
+      summary: 'Secluded pine-ridge bivouac bench overlooking an unnamed kettle tarn well off the signed trails in northern Pirkanmaa.',
+      amenities: ['stone_hearth' as const, 'tent_pitch' as const, 'lake_water' as const],
+      trailhead: kankimakiTrailhead?.id,
+    },
+    ...(koliId
+      ? [
+          {
+            name: 'Koli Quiet Tarn Clearing',
+            slug: 'koli-quiet-tarn',
+            area: koliId,
+            access_tier: 'field_pass' as const,
+            category: 'viewpoint' as const,
+            latitude: 63.0725,
+            longitude: 29.8315,
+            elevation: 285,
+            shelter_capacity: 0,
+            tent_spaces: 1,
+            summary: 'Quiet quartzite ledge above a forest tarn on the lesser-walked southern flank of Koli.',
+            amenities: ['lake_view' as const, 'tent_pitch' as const],
+          },
+        ]
+      : []),
   ]
 
   const locationMap: Record<string, any> = {
@@ -337,7 +379,7 @@ export async function seed(existingPayload?: Payload) {
     'kankimaki-trailhead': kankimakiTrailhead,
   }
   for (const loc of locationsData) {
-    if (!pirkanmaaId) break
+    if (!loc.area) continue
     const existing = await payload.find({
       collection: 'nitf_locations',
       where: { slug: { equals: loc.slug } },
@@ -888,6 +930,31 @@ export async function seed(existingPayload?: Payload) {
         },
       })
       console.log('✓ Created nitf_dispatch: Surveying the Granite Cleft of Helvetinkolu')
+    }
+  }
+
+  const quietRidgeLoc = locationMap['pirkanmaa-quiet-ridge']
+  if (quietRidgeLoc) {
+    const existingDispatch = await payload.find({
+      collection: 'nitf_dispatches',
+      where: { slug: { equals: 'quiet-ridge-bivouac' } },
+      limit: 1,
+    })
+    if (existingDispatch.docs.length === 0) {
+      await payload.create({
+        collection: 'nitf_dispatches',
+        data: {
+          title: 'Quiet Ridge Bivouac Above the Kettle Tarn',
+          slug: 'quiet-ridge-bivouac',
+          status: 'published',
+          published_at: '2026-11-02T07:30:00Z',
+          excerpt: 'An off-trail reconnaissance overnight on a pine ridge in northern Pirkanmaa, documenting wind shelter and water access for Field Pass members.',
+          weather: '-1°C • STILL TAIGA • BARO 1027 HPA',
+          locations: [quietRidgeLoc.id],
+          loadout: autumnSoloLoadout?.id,
+        },
+      })
+      console.log('✓ Created nitf_dispatch: Quiet Ridge Bivouac Above the Kettle Tarn')
     }
   }
 
