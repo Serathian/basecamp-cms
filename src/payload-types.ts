@@ -513,7 +513,15 @@ export interface NitfLoadout {
 export interface NitfGearItem {
   id: number;
   name: string;
+  /**
+   * URL slug for the gear product page (auto-generated from brand + name if left blank)
+   */
+  slug?: string | null;
   brand: string;
+  /**
+   * Short specific item type shown under the name (e.g., Knife, Tent, Headlamp, Sleeping Pad)
+   */
+  item_type?: string | null;
   category:
     | 'shelter'
     | 'sleep'
@@ -528,6 +536,16 @@ export interface NitfGearItem {
   spec_note?: string | null;
   notes?: string | null;
   image?: (number | null) | NitfMedia;
+  /**
+   * Additional photos displayed on the gear product page.
+   */
+  gallery?:
+    | {
+        image: number | NitfMedia;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   product_url?: string | null;
   /**
    * Optional affiliate link URL (overrides product_url when present)
@@ -541,6 +559,17 @@ export interface NitfGearItem {
    * Mark true when outbound link is an affiliate link (adds sponsored rel & disclosure)
    */
   is_affiliate?: boolean | null;
+  /**
+   * Optional retailer / affiliate links shown on the gear product page.
+   */
+  buy_links?:
+    | {
+        label: string;
+        url: string;
+        is_affiliate?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Field reviews and durability logs linked to this gear item
    */
@@ -1048,16 +1077,33 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
  */
 export interface NitfGearItemsSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
   brand?: T;
+  item_type?: T;
   category?: T;
   weight_grams?: T;
   spec_note?: T;
   notes?: T;
   image?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
   product_url?: T;
   affiliate_url?: T;
   merchant_name?: T;
   is_affiliate?: T;
+  buy_links?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        is_affiliate?: T;
+        id?: T;
+      };
   reviews?: T;
   updatedAt?: T;
   createdAt?: T;
