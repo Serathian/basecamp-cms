@@ -1,13 +1,65 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
+
+export function slugifyGearItem(brand: unknown, name: unknown): string {
+  const combined = [brand, name]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .join(' ')
+    .trim()
+  if (!combined) return ''
+  return combined
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const populateGearItemSlug: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {
+  if (!data) return data
+  const existingSlug = typeof data.slug === 'string' ? data.slug.trim() : ''
+  if (existingSlug) {
+    data.slug = existingSlug
+    return data
+  }
+
+  const base = slugifyGearItem(
+    data.brand ?? originalDoc?.brand,
+    data.name ?? originalDoc?.name,
+  )
+  if (!base) return data
+
+  let candidate = base
+  if (req?.payload) {
+    const currentId = originalDoc?.id
+    let suffix = 2
+    while (suffix <= 50) {
+      const existing = await req.payload.find({
+        collection: 'nitf_gear_items',
+        overrideAccess: true,
+        depth: 0,
+        limit: 1,
+        where: currentId != null
+          ? { and: [{ slug: { equals: candidate } }, { id: { not_equals: currentId } }] }
+          : { slug: { equals: candidate } },
+      })
+      if (existing.docs.length === 0) break
+      candidate = `${base}-${suffix}`
+      suffix += 1
+    }
+  }
+
+  data.slug = candidate
+  return data
+}
 
 export const NitfGearItems: CollectionConfig = {
   slug: 'nitf_gear_items',
   admin: {
     useAsTitle: 'name',
     group: 'Nerd in the Forest',
-    defaultColumns: ['name', 'brand', 'category', 'weight_grams'],
+    defaultColumns: ['name', 'brand', 'item_type', 'category', 'weight_grams'],
   },
   access: {
     read: () => true,
@@ -15,9 +67,28 @@ export const NitfGearItems: CollectionConfig = {
     update: nitfPublisher,
     delete: admin,
   },
+  hooks: {
+    beforeValidate: [populateGearItemSlug],
+  },
   fields: [
     { name: 'name', type: 'text', required: true },
+    {
+      name: 'slug',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        description: 'URL slug for the gear product page (auto-generated from brand + name if left blank)',
+      },
+    },
     { name: 'brand', type: 'text', required: true },
+    {
+      name: 'item_type',
+      type: 'text',
+      admin: {
+        description: 'Short specific item type shown under the name (e.g., Knife, Tent, Headlamp, Sleeping Pad)',
+      },
+    },
     {
       name: 'category',
       type: 'select',
@@ -38,6 +109,26 @@ export const NitfGearItems: CollectionConfig = {
     { name: 'spec_note', type: 'text' },
     { name: 'notes', type: 'textarea' },
     { name: 'image', type: 'upload', relationTo: 'nitf_media' },
+    {
+      name: 'gallery',
+      type: 'array',
+      label: 'Product Photo Gallery',
+      admin: {
+        description: 'Additional photos displayed on the gear product page.',
+      },
+      fields: [
+        {
+          name: 'image',
+          type: 'upload',
+          relationTo: 'nitf_media',
+          required: true,
+        },
+        {
+          name: 'caption',
+          type: 'text',
+        },
+      ],
+    },
     { name: 'product_url', type: 'text' },
     {
       name: 'affiliate_url',
@@ -60,6 +151,34 @@ export const NitfGearItems: CollectionConfig = {
       admin: {
         description: 'Mark true when outbound link is an affiliate link (adds sponsored rel & disclosure)',
       },
+    },
+    {
+      name: 'buy_links',
+      type: 'array',
+      label: 'Where to Buy Links',
+      admin: {
+        description: 'Optional retailer / affiliate links shown on the gear product page.',
+      },
+      fields: [
+        {
+          name: 'label',
+          type: 'text',
+          required: true,
+          admin: {
+            placeholder: 'e.g., Varuste.net, REI, Helle Official',
+          },
+        },
+        {
+          name: 'url',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'is_affiliate',
+          type: 'checkbox',
+          defaultValue: false,
+        },
+      ],
     },
     {
       name: 'reviews',

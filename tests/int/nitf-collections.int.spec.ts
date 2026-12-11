@@ -784,5 +784,34 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       expect(item.merchant_name).toBe('REI')
       expect(item.is_affiliate).toBe(true)
     })
+
+    it('auto-populates slug and stores item_type, buy_links, and gallery on nitf_gear_items', async () => {
+      const suffix = Date.now()
+      const created = await payload.create({
+        collection: 'nitf_gear_items',
+        data: {
+          name: `Jegermester ${suffix}`,
+          brand: 'Helle',
+          item_type: 'Knife',
+          category: 'navigation_tools',
+          weight_grams: 188,
+          buy_links: [
+            { label: 'Varuste.net', url: 'https://varuste.net/helle', is_affiliate: true },
+            { label: 'Helle Official', url: 'https://helle.com/jegermester', is_affiliate: false },
+          ],
+          gallery: [],
+        },
+      })
+      try {
+        expect(created.slug).toBe(`helle-jegermester-${suffix}`)
+        expect(created.item_type).toBe('Knife')
+        expect(created.buy_links).toHaveLength(2)
+        expect(created.buy_links?.[0]?.label).toBe('Varuste.net')
+        expect(created.buy_links?.[0]?.is_affiliate).toBe(true)
+        expect(created.gallery).toEqual([])
+      } finally {
+        await payload.delete({ collection: 'nitf_gear_items', id: created.id })
+      }
+    })
   })
 })
