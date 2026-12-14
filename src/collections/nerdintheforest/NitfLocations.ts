@@ -1,6 +1,7 @@
 import type { AccessResult, CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
+import { syncYouTubeId } from './NitfDispatches'
 import { hasFieldPassAccess } from '../users/access/fieldPass'
 import { createRestrictedWhereBeforeOperationHook } from '@/lib/fieldPass/redaction'
 
@@ -26,6 +27,7 @@ export const NitfLocations: CollectionConfig = {
         wherePrefixes: ['trailhead'],
       }),
     ],
+    beforeChange: [syncYouTubeId],
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -111,6 +113,39 @@ export const NitfLocations: CollectionConfig = {
     },
     { name: 'elevation_gain', type: 'number' },
     { name: 'elevation_loss', type: 'number' },
+    {
+      name: 'hammock_approved',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Display the Hammock Camping Approved surveyor stamp on this location.',
+      },
+    },
+    {
+      name: 'hero_video',
+      type: 'upload',
+      relationTo: 'nitf_media',
+      filterOptions: {
+        mimeType: { contains: 'video' },
+      },
+      admin: {
+        description: 'Optional hero video (MP4/WebM) uploaded directly to CMS/CDN. Takes priority over cover image and YouTube URL on the location page.',
+      },
+    },
+    {
+      name: 'youtube_url',
+      type: 'text',
+      admin: {
+        description: 'Optional YouTube URL (watch, youtu.be, shorts, or embed). Renders a hero Field Film video on the location page when no hero_video is uploaded, and auto-populates youtube_id.',
+      },
+    },
+    {
+      name: 'youtube_id',
+      type: 'text',
+      admin: {
+        description: 'Auto-extracted 11-character YouTube video ID.',
+      },
+    },
     { name: 'cover_image', type: 'upload', relationTo: 'nitf_media' },
   ],
   timestamps: true,
