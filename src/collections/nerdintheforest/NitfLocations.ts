@@ -1,25 +1,7 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
-import { extractYouTubeId } from './NitfDispatches'
-
-const syncYouTubeId: CollectionBeforeChangeHook = ({ data }) => {
-  if (!data) return data
-  if (typeof data.youtube_url === 'string') {
-    const trimmed = data.youtube_url.trim()
-    if (!trimmed) {
-      data.youtube_id = null
-    } else {
-      const extracted = extractYouTubeId(trimmed)
-      if (extracted) {
-        data.youtube_id = extracted
-      }
-    }
-  } else if (data.youtube_url === null) {
-    data.youtube_id = null
-  }
-  return data
-}
+import { syncYouTubeId } from './NitfDispatches'
 
 export const NitfLocations: CollectionConfig = {
   slug: 'nitf_locations',

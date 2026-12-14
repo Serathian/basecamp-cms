@@ -30,18 +30,11 @@ export function extractYouTubeId(input: string): string | null {
   return null
 }
 
-const syncYouTubeId: CollectionBeforeChangeHook = ({ data }) => {
+export const syncYouTubeId: CollectionBeforeChangeHook = ({ data }) => {
   if (!data) return data
   if (typeof data.youtube_url === 'string') {
     const trimmed = data.youtube_url.trim()
-    if (!trimmed) {
-      data.youtube_id = null
-    } else {
-      const extracted = extractYouTubeId(trimmed)
-      if (extracted) {
-        data.youtube_id = extracted
-      }
-    }
+    data.youtube_id = trimmed ? extractYouTubeId(trimmed) : null
   } else if (data.youtube_url === null) {
     data.youtube_id = null
   }
