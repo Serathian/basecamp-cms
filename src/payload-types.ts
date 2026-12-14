@@ -323,7 +323,16 @@ export interface NitfLocation {
    * Public spots appear on the open atlas. Field Pass spots stay hidden behind membership.
    */
   access_tier: 'public' | 'field_pass';
-  category: 'shelter' | 'hearth' | 'springhead' | 'summit' | 'viewpoint' | 'trailhead';
+  category:
+    | 'lean_to'
+    | 'double_lean_to'
+    | 'enclosed_lean_to'
+    | 'lappish_hut'
+    | 'cooking_shelter'
+    | 'camp_site'
+    | 'fire_pit'
+    | 'wild_camp'
+    | 'trailhead';
   latitude: number;
   longitude: number;
   elevation?: number | null;
@@ -341,10 +350,11 @@ export interface NitfLocation {
         | 'timber_shelter'
         | 'stone_hearth'
         | 'potable_water'
-        | 'dry_wood'
         | 'lake_view'
         | 'lake_water'
         | 'tent_pitch'
+        | 'large_tent_pitch'
+        | 'outhouse'
         | 'parking'
       )[]
     | null;

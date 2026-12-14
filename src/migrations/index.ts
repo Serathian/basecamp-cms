@@ -17,6 +17,8 @@ import * as migration_20261207_110840_add_gear_set_seasonal_items from './202612
 import * as migration_20261207_113843_add_loadout_gear_set_season_variant from './20261207_113843_add_loadout_gear_set_season_variant';
 import * as migration_20261214_073328_add_gear_types_and_product_pages from './20261214_073328_add_gear_types_and_product_pages';
 import * as migration_20261214_094500_add_location_video_and_hammock from './20261214_094500_add_location_video_and_hammock';
+import * as migration_20261214_181000_refine_location_categories from './20261214_181000_refine_location_categories';
+import * as migration_20261214_190000_refine_location_amenities from './20261214_190000_refine_location_amenities';
 
 export const migrations = [
   {
@@ -113,5 +115,15 @@ export const migrations = [
     up: migration_20261214_094500_add_location_video_and_hammock.up,
     down: migration_20261214_094500_add_location_video_and_hammock.down,
     name: '20261214_094500_add_location_video_and_hammock'
+  },
+  {
+    up: migration_20261214_181000_refine_location_categories.up,
+    down: migration_20261214_181000_refine_location_categories.down,
+    name: '20261214_181000_refine_location_categories'
+  },
+  {
+    up: migration_20261214_190000_refine_location_amenities.up,
+    down: migration_20261214_190000_refine_location_amenities.down,
+    name: '20261214_190000_refine_location_amenities'
   },
 ];
