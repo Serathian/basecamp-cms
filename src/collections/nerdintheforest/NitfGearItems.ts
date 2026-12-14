@@ -1,19 +1,14 @@
 import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
+import { slugify } from './utils/slugify'
 
 export function slugifyGearItem(brand: unknown, name: unknown): string {
   const combined = [brand, name]
     .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
     .join(' ')
-    .trim()
   if (!combined) return ''
-  return combined
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+  return slugify(combined)
 }
 
 const populateGearItemSlug: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {

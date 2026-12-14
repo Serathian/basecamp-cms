@@ -1,16 +1,11 @@
 import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
+import { slugify } from './utils/slugify'
 
 export function slugifyGearType(name: unknown): string {
   if (typeof name !== 'string') return ''
-  return name
-    .trim()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+  return slugify(name)
 }
 
 const populateGearTypeSlug: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
