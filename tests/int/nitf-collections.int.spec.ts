@@ -784,5 +784,55 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       expect(item.merchant_name).toBe('REI')
       expect(item.is_affiliate).toBe(true)
     })
+
+    it('auto-populates slug and stores gear_type relation, buy_links, and gallery on nitf_gear_items', async () => {
+      const suffix = Date.now()
+      const gearType = await payload.create({
+        collection: 'nitf_gear_types',
+        data: {
+          name: `Knife ${suffix}`,
+        },
+      })
+      let createdId: number | string | undefined
+      try {
+        expect(gearType.slug).toBe(`knife-${suffix}`)
+
+        const created = await payload.create({
+          collection: 'nitf_gear_items',
+          data: {
+            name: `Jegermester ${suffix}`,
+            brand: 'Helle',
+            gear_type: gearType.id,
+            category: 'navigation_tools',
+            weight_grams: 188,
+            buy_links: [
+              { label: 'Varuste.net', url: 'https://varuste.net/helle', is_affiliate: true },
+              { label: 'Helle Official', url: 'https://helle.com/jegermester', is_affiliate: false },
+            ],
+            gallery: [],
+          },
+        })
+        createdId = created.id
+
+        expect(created.slug).toBe(`helle-jegermester-${suffix}`)
+        expect(created.buy_links).toHaveLength(2)
+        expect(created.buy_links?.[0]?.label).toBe('Varuste.net')
+        expect(created.buy_links?.[0]?.is_affiliate).toBe(true)
+        expect(created.gallery).toEqual([])
+
+        const populated = await payload.findByID({
+          collection: 'nitf_gear_items',
+          id: created.id,
+          depth: 1,
+        })
+        expect(typeof populated.gear_type).toBe('object')
+        expect((populated.gear_type as { name?: string })?.name).toBe(`Knife ${suffix}`)
+      } finally {
+        if (createdId !== undefined) {
+          await payload.delete({ collection: 'nitf_gear_items', id: createdId })
+        }
+        await payload.delete({ collection: 'nitf_gear_types', id: gearType.id })
+      }
+    })
   })
 })

@@ -76,6 +76,7 @@ export interface Config {
     nitf_areas: NitfArea;
     nitf_locations: NitfLocation;
     nitf_dispatches: NitfDispatch;
+    nitf_gear_types: NitfGearType;
     nitf_gear_items: NitfGearItem;
     nitf_gear_sets: NitfGearSet;
     nitf_gear_reviews: NitfGearReview;
@@ -106,6 +107,7 @@ export interface Config {
     nitf_areas: NitfAreasSelect<false> | NitfAreasSelect<true>;
     nitf_locations: NitfLocationsSelect<false> | NitfLocationsSelect<true>;
     nitf_dispatches: NitfDispatchesSelect<false> | NitfDispatchesSelect<true>;
+    nitf_gear_types: NitfGearTypesSelect<false> | NitfGearTypesSelect<true>;
     nitf_gear_items: NitfGearItemsSelect<false> | NitfGearItemsSelect<true>;
     nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
     nitf_gear_reviews: NitfGearReviewsSelect<false> | NitfGearReviewsSelect<true>;
@@ -529,7 +531,15 @@ export interface NitfLoadout {
 export interface NitfGearItem {
   id: number;
   name: string;
+  /**
+   * URL slug for the gear product page (auto-generated from brand + name if left blank)
+   */
+  slug?: string | null;
   brand: string;
+  /**
+   * Specific gear type tag shown under the name and used for tag filtering (e.g., Tent, Tarp, Knife)
+   */
+  gear_type?: (number | null) | NitfGearType;
   category:
     | 'shelter'
     | 'sleep'
@@ -544,6 +554,16 @@ export interface NitfGearItem {
   spec_note?: string | null;
   notes?: string | null;
   image?: (number | null) | NitfMedia;
+  /**
+   * Additional photos displayed on the gear product page.
+   */
+  gallery?:
+    | {
+        image: number | NitfMedia;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   product_url?: string | null;
   /**
    * Optional affiliate link URL (overrides product_url when present)
@@ -558,6 +578,17 @@ export interface NitfGearItem {
    */
   is_affiliate?: boolean | null;
   /**
+   * Optional retailer / affiliate links shown on the gear product page.
+   */
+  buy_links?:
+    | {
+        label: string;
+        url: string;
+        is_affiliate?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Field reviews and durability logs linked to this gear item
    */
   reviews?: {
@@ -565,6 +596,20 @@ export interface NitfGearItem {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_types".
+ */
+export interface NitfGearType {
+  id: number;
+  name: string;
+  /**
+   * URL-safe tag slug (auto-generated from name if left blank)
+   */
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -782,6 +827,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'nitf_dispatches';
         value: number | NitfDispatch;
+      } | null)
+    | ({
+        relationTo: 'nitf_gear_types';
+        value: number | NitfGearType;
       } | null)
     | ({
         relationTo: 'nitf_gear_items';
@@ -1064,20 +1113,47 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_types_select".
+ */
+export interface NitfGearTypesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "nitf_gear_items_select".
  */
 export interface NitfGearItemsSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
   brand?: T;
+  gear_type?: T;
   category?: T;
   weight_grams?: T;
   spec_note?: T;
   notes?: T;
   image?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
   product_url?: T;
   affiliate_url?: T;
   merchant_name?: T;
   is_affiliate?: T;
+  buy_links?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        is_affiliate?: T;
+        id?: T;
+      };
   reviews?: T;
   updatedAt?: T;
   createdAt?: T;

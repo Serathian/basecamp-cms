@@ -23,6 +23,7 @@ import { NitfMedia } from './collections/nerdintheforest/NitfMedia'
 import { NitfAreas } from './collections/nerdintheforest/NitfAreas'
 import { NitfLocations } from './collections/nerdintheforest/NitfLocations'
 import { NitfDispatches } from './collections/nerdintheforest/NitfDispatches'
+import { NitfGearTypes } from './collections/nerdintheforest/NitfGearTypes'
 import { NitfGearItems } from './collections/nerdintheforest/NitfGearItems'
 import { NitfGearSets } from './collections/nerdintheforest/NitfGearSets'
 import { NitfGearReviews } from './collections/nerdintheforest/NitfGearReviews'
@@ -54,6 +55,7 @@ export default buildConfig({
     NitfAreas,
     NitfLocations,
     NitfDispatches,
+    NitfGearTypes,
     NitfGearItems,
     NitfGearSets,
     NitfGearReviews,
