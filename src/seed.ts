@@ -204,6 +204,7 @@ export async function seed(existingPayload?: Payload) {
 
   // 6. Seed NitfLocations in Pirkanmaa, Finland
   const pirkanmaaId = areaMap['pirkanmaa']?.id
+  const koliId = areaMap['koli-national-park']?.id
 
   // 6a. Trailhead: Savontie P-alue (Birgitan polku, Lempäälä)
   let savontieTrailhead: any
@@ -219,6 +220,7 @@ export async function seed(existingPayload?: Payload) {
         name: 'Savontie P-alue (Birgitan polku)',
         slug: 'savontie-trailhead',
         area: pirkanmaaId,
+        access_tier: 'public',
         category: 'trailhead',
         latitude: 61.398,
         longitude: 23.892,
@@ -246,6 +248,7 @@ export async function seed(existingPayload?: Payload) {
         name: 'Kankimäki P-alue (Helvetinjärvi)',
         slug: 'kankimaki-trailhead',
         area: pirkanmaaId,
+        access_tier: 'public',
         category: 'trailhead',
         latitude: 62.038,
         longitude: 23.832,
@@ -264,6 +267,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Vähä-Riutan laavu',
       slug: 'vaha-riutta-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 61.4045,
       longitude: 23.9085,
@@ -276,6 +280,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Vähä-Kauas laavu',
       slug: 'vaha-kauas-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 61.3665,
       longitude: 23.9246,
@@ -288,6 +293,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Kirskaanniemi laavu',
       slug: 'kirskaanniemi-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 61.4079,
       longitude: 23.7745,
@@ -299,6 +305,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Helvetinkolu laavu',
       slug: 'helvetinkolu-laavu',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'shelter' as const,
       latitude: 62.0306,
       longitude: 23.8447,
@@ -311,6 +318,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Kintulammi lähde',
       slug: 'kintulammi-lahde',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'springhead' as const,
       latitude: 61.608,
       longitude: 23.982,
@@ -322,6 +330,7 @@ export async function seed(existingPayload?: Payload) {
       name: 'Pirunkirkko näköalapaikka',
       slug: 'pirunkirkko-nakoalapaikka',
       area: pirkanmaaId,
+      access_tier: 'public' as const,
       category: 'viewpoint' as const,
       latitude: 61.996,
       longitude: 23.812,
@@ -330,6 +339,39 @@ export async function seed(existingPayload?: Payload) {
       amenities: ['lake_view' as const],
       trailhead: kankimakiTrailhead?.id,
     },
+    {
+      name: 'Pirkanmaa Quiet Ridge Bivouac',
+      slug: 'pirkanmaa-quiet-ridge',
+      area: pirkanmaaId,
+      access_tier: 'field_pass' as const,
+      category: 'shelter' as const,
+      latitude: 61.7142,
+      longitude: 23.9415,
+      elevation: 178,
+      shelter_capacity: 2,
+      tent_spaces: 2,
+      summary: 'Secluded pine-ridge bivouac bench overlooking an unnamed kettle tarn well off the signed trails in northern Pirkanmaa.',
+      amenities: ['stone_hearth' as const, 'tent_pitch' as const, 'lake_water' as const],
+      trailhead: kankimakiTrailhead?.id,
+    },
+    ...(koliId
+      ? [
+          {
+            name: 'Koli Quiet Tarn Clearing',
+            slug: 'koli-quiet-tarn',
+            area: koliId,
+            access_tier: 'field_pass' as const,
+            category: 'viewpoint' as const,
+            latitude: 63.0725,
+            longitude: 29.8315,
+            elevation: 285,
+            shelter_capacity: 0,
+            tent_spaces: 1,
+            summary: 'Quiet quartzite ledge above a forest tarn on the lesser-walked southern flank of Koli.',
+            amenities: ['lake_view' as const, 'tent_pitch' as const],
+          },
+        ]
+      : []),
   ]
 
   const locationMap: Record<string, any> = {
@@ -337,7 +379,7 @@ export async function seed(existingPayload?: Payload) {
     'kankimaki-trailhead': kankimakiTrailhead,
   }
   for (const loc of locationsData) {
-    if (!pirkanmaaId) break
+    if (!loc.area) continue
     const existing = await payload.find({
       collection: 'nitf_locations',
       where: { slug: { equals: loc.slug } },
@@ -404,6 +446,38 @@ export async function seed(existingPayload?: Payload) {
       weight_grams: 25,
       spec_note: 'Folding Tri-Leg • 100g/230g/450g Canisters',
       notes: 'Stabilizes gas canisters on uneven forest floor and moss.',
+    },
+    {
+      name: 'Warbonnet Blackbird Hammock',
+      brand: 'Warbonnet',
+      category: 'shelter' as const,
+      weight_grams: 620,
+      spec_note: 'Asymmetric gathered-end • Integrated bugnet & dyneema suspension',
+      notes: 'Core gathered-end hammock pitched between mature pine trunks year-round.',
+    },
+    {
+      name: 'DD SuperLight Tarp 3x3',
+      brand: 'DD Hammocks',
+      category: 'shelter' as const,
+      weight_grams: 460,
+      spec_note: '3000mm hydrostatic head • Ripstop Nylon • Ridgeline kit',
+      notes: 'Generous diamond/A-frame rain fly over hammock pitch.',
+    },
+    {
+      name: 'Enlightened Equipment Revolt Underquilt',
+      brand: 'Enlightened Equipment',
+      category: 'sleep' as const,
+      weight_grams: 540,
+      spec_note: '850FP Down • -6°C rating • Shock-cord suspension',
+      notes: 'Cold-season underside insulation preventing convective heat loss beneath hammock.',
+    },
+    {
+      name: 'Therm-a-Rest Z Lite Sol Foam Pad',
+      brand: 'Therm-a-Rest',
+      category: 'sleep' as const,
+      weight_grams: 410,
+      spec_note: 'Closed-cell reflective foam • R-2.0',
+      notes: 'Lightweight summer bottom pad used inside hammock instead of full down underquilt.',
     },
   ]
 
@@ -490,6 +564,55 @@ export async function seed(existingPayload?: Payload) {
       console.log('✓ Created nitf_gear_set: Cooking Set')
     } else {
       cookingSet = existingSet.docs[0]
+    }
+  }
+
+  const hammockItem = gearMap['Warbonnet Blackbird Hammock']
+  const tarpItem = gearMap['DD SuperLight Tarp 3x3']
+  const underquiltItem = gearMap['Enlightened Equipment Revolt Underquilt']
+  const foamPadItem = gearMap['Therm-a-Rest Z Lite Sol Foam Pad']
+  let hammockSet: any
+  if (hammockItem && tarpItem && underquiltItem && foamPadItem) {
+    const existingHammockSet = await payload.find({
+      collection: 'nitf_gear_sets',
+      where: { slug: { equals: 'hammock-setup' } },
+      limit: 1,
+    })
+    if (existingHammockSet.docs.length === 0) {
+      hammockSet = await payload.create({
+        collection: 'nitf_gear_sets',
+        data: {
+          name: 'Hammock Setup',
+          slug: 'hammock-setup',
+          category: 'shelter',
+          spec_note: 'Modular tree shelter + seasonal underside insulation',
+          description:
+            'Core hammock and rain tarp carried year-round, paired dynamically with a down underquilt in cool weather or a closed-cell foam pad in summer.',
+          items: [hammockItem.id, tarpItem.id],
+          seasonal_items: [
+            {
+              seasons: ['spring', 'autumn', 'winter'],
+              item: underquiltItem.id,
+              note: 'Underside down insulation for cool & sub-freezing nights',
+            },
+            {
+              seasons: ['summer'],
+              item: foamPadItem.id,
+              note: 'Minimal closed-cell foam pad for warm boreal nights',
+            },
+          ],
+          extra_items: [
+            {
+              name: 'Dyneema Tree Hugger Straps',
+              weight_grams: 48,
+              note: 'Core bark-safe webbing carried in all seasons',
+            },
+          ],
+        },
+      })
+      console.log('✓ Created nitf_gear_set: Hammock Setup')
+    } else {
+      hammockSet = existingHammockSet.docs[0]
     }
   }
 
@@ -613,6 +736,52 @@ export async function seed(existingPayload?: Payload) {
       console.log('✓ Created nitf_loadout: Helvetinjärvi Gorge & Ridge Recon Kit')
     } else {
       autumnReconLoadout = existingRecon.docs[0]
+    }
+  }
+
+  if (hammockSet && gearMap['Kånken No. 2 Rucksack 30L']) {
+    const existingSummerHammock = await payload.find({
+      collection: 'nitf_loadouts',
+      where: { slug: { equals: 'summer-hammock-overnighter' } },
+      limit: 1,
+    })
+    if (existingSummerHammock.docs.length === 0) {
+      await payload.create({
+        collection: 'nitf_loadouts',
+        data: {
+          title: 'Boreal Lake Hammock Overnighter',
+          slug: 'summer-hammock-overnighter',
+          season: 'summer',
+          temp_range: '10°C to 22°C',
+          description:
+            'Lightweight summer tree-camp kit running the Hammock Setup in its Summer foam-pad variant alongside the compact titanium boil kit.',
+          items: [
+            {
+              item: gearMap['Kånken No. 2 Rucksack 30L'].id,
+              status: 'packed',
+              custom_note: 'Fits hammock, tarp, foam pad, and stove cleanly',
+            },
+          ],
+          gear_sets: [
+            {
+              gear_set: hammockSet.id,
+              season_variant: 'summer',
+              status: 'packed',
+              custom_note: 'Summer variant swaps out the down underquilt for the Z Lite foam pad',
+            },
+            ...(cookingSet
+              ? [
+                  {
+                    gear_set: cookingSet.id,
+                    status: 'packed' as const,
+                    custom_note: 'Morning coffee & dehydrated trail dinner kit',
+                  },
+                ]
+              : []),
+          ],
+        },
+      })
+      console.log('✓ Created nitf_loadout: Boreal Lake Hammock Overnighter')
     }
   }
 
@@ -761,6 +930,31 @@ export async function seed(existingPayload?: Payload) {
         },
       })
       console.log('✓ Created nitf_dispatch: Surveying the Granite Cleft of Helvetinkolu')
+    }
+  }
+
+  const quietRidgeLoc = locationMap['pirkanmaa-quiet-ridge']
+  if (quietRidgeLoc) {
+    const existingDispatch = await payload.find({
+      collection: 'nitf_dispatches',
+      where: { slug: { equals: 'quiet-ridge-bivouac' } },
+      limit: 1,
+    })
+    if (existingDispatch.docs.length === 0) {
+      await payload.create({
+        collection: 'nitf_dispatches',
+        data: {
+          title: 'Quiet Ridge Bivouac Above the Kettle Tarn',
+          slug: 'quiet-ridge-bivouac',
+          status: 'published',
+          published_at: '2026-11-02T07:30:00Z',
+          excerpt: 'An off-trail reconnaissance overnight on a pine ridge in northern Pirkanmaa, documenting wind shelter and water access for Field Pass members.',
+          weather: '-1°C • STILL TAIGA • BARO 1027 HPA',
+          locations: [quietRidgeLoc.id],
+          loadout: autumnSoloLoadout?.id,
+        },
+      })
+      console.log('✓ Created nitf_dispatch: Quiet Ridge Bivouac Above the Kettle Tarn')
     }
   }
 

@@ -2,6 +2,13 @@ import type { CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
 
+const SEASON_OPTIONS = [
+  { label: 'Spring', value: 'spring' },
+  { label: 'Summer', value: 'summer' },
+  { label: 'Autumn', value: 'autumn' },
+  { label: 'Winter', value: 'winter' },
+]
+
 export const NitfGearSets: CollectionConfig = {
   slug: 'nitf_gear_sets',
   admin: {
@@ -44,8 +51,33 @@ export const NitfGearSets: CollectionConfig = {
       hasMany: true,
       required: false,
       admin: {
-        description: 'Ordered list of tracked gear items belonging to this set',
+        description: 'Core tracked gear items always included in this set across all seasons',
       },
+    },
+    {
+      name: 'seasonal_items',
+      type: 'array',
+      label: 'Seasonal Variation Items',
+      admin: {
+        description:
+          'Tracked gear items conditionally included only in specific seasons (e.g., Underquilt for spring/autumn/winter or Foam Pad for summer)',
+      },
+      fields: [
+        {
+          name: 'seasons',
+          type: 'select',
+          hasMany: true,
+          required: true,
+          options: SEASON_OPTIONS,
+        },
+        {
+          name: 'item',
+          type: 'relationship',
+          relationTo: 'nitf_gear_items',
+          required: true,
+        },
+        { name: 'note', type: 'text' },
+      ],
     },
     {
       name: 'extra_items',
@@ -65,6 +97,16 @@ export const NitfGearSets: CollectionConfig = {
           },
         },
         { name: 'note', type: 'text' },
+        {
+          name: 'seasons',
+          type: 'select',
+          hasMany: true,
+          required: false,
+          options: SEASON_OPTIONS,
+          admin: {
+            description: 'Optional seasons when this item applies (leave empty if included in all seasons)',
+          },
+        },
       ],
     },
   ],

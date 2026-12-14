@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
 import nitfPublisher from '../users/access/nitfPublisher'
+import { createRestrictedWhereBeforeOperationHook } from '@/lib/fieldPass/redaction'
 
 export const NitfLoadouts: CollectionConfig = {
   slug: 'nitf_loadouts',
@@ -14,6 +15,16 @@ export const NitfLoadouts: CollectionConfig = {
     create: nitfPublisher,
     update: nitfPublisher,
     delete: admin,
+  },
+  hooks: {
+    beforeOperation: [
+      createRestrictedWhereBeforeOperationHook({
+        wherePrefixes: ['dispatches'],
+        joinWherePrefixes: {
+          dispatches: ['gpx_file', 'locations.trailhead', 'gallery.location.trailhead', 'loadout.dispatches'],
+        },
+      }),
+    ],
   },
   fields: [
     { name: 'title', type: 'text', required: true },
@@ -68,6 +79,21 @@ export const NitfLoadouts: CollectionConfig = {
           type: 'relationship',
           relationTo: 'nitf_gear_sets',
           required: true,
+        },
+        {
+          name: 'season_variant',
+          type: 'select',
+          required: false,
+          options: [
+            { label: 'Spring', value: 'spring' },
+            { label: 'Summer', value: 'summer' },
+            { label: 'Autumn', value: 'autumn' },
+            { label: 'Winter', value: 'winter' },
+          ],
+          admin: {
+            description:
+              'Optional seasonal variant to pack for this gear set (defaults to the loadout season when left blank)',
+          },
         },
         {
           name: 'status',
