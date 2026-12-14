@@ -2336,6 +2336,112 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.nitf_gear_types": {
+      "name": "nitf_gear_types",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "nitf_gear_types_name_idx": {
+          "name": "nitf_gear_types_name_idx",
+          "columns": [
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "nitf_gear_types_slug_idx": {
+          "name": "nitf_gear_types_slug_idx",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "nitf_gear_types_updated_at_idx": {
+          "name": "nitf_gear_types_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "nitf_gear_types_created_at_idx": {
+          "name": "nitf_gear_types_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.nitf_gear_items_gallery": {
       "name": "nitf_gear_items_gallery",
       "schema": "",
@@ -2575,9 +2681,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "item_type": {
-          "name": "item_type",
-          "type": "varchar",
+        "gear_type_id": {
+          "name": "gear_type_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -2668,6 +2774,21 @@
           "method": "btree",
           "with": {}
         },
+        "nitf_gear_items_gear_type_idx": {
+          "name": "nitf_gear_items_gear_type_idx",
+          "columns": [
+            {
+              "expression": "gear_type_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "nitf_gear_items_image_idx": {
           "name": "nitf_gear_items_image_idx",
           "columns": [
@@ -2715,6 +2836,19 @@
         }
       },
       "foreignKeys": {
+        "nitf_gear_items_gear_type_id_nitf_gear_types_id_fk": {
+          "name": "nitf_gear_items_gear_type_id_nitf_gear_types_id_fk",
+          "tableFrom": "nitf_gear_items",
+          "tableTo": "nitf_gear_types",
+          "columnsFrom": [
+            "gear_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "nitf_gear_items_image_id_nitf_media_id_fk": {
           "name": "nitf_gear_items_image_id_nitf_media_id_fk",
           "tableFrom": "nitf_gear_items",
@@ -4751,6 +4885,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "nitf_gear_types_id": {
+          "name": "nitf_gear_types_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "nitf_gear_items_id": {
           "name": "nitf_gear_items_id",
           "type": "integer",
@@ -4965,6 +5105,21 @@
           "columns": [
             {
               "expression": "nitf_dispatches_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_nitf_gear_types_id_idx": {
+          "name": "payload_locked_documents_rels_nitf_gear_types_id_idx",
+          "columns": [
+            {
+              "expression": "nitf_gear_types_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5205,6 +5360,19 @@
           "tableTo": "nitf_dispatches",
           "columnsFrom": [
             "nitf_dispatches_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_nitf_gear_types_fk": {
+          "name": "payload_locked_documents_rels_nitf_gear_types_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "nitf_gear_types",
+          "columnsFrom": [
+            "nitf_gear_types_id"
           ],
           "columnsTo": [
             "id"
@@ -5815,6 +5983,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "850efa07-02b9-46ce-8891-ef36cf520cf5",
+  "id": "7ee7ea55-559a-4b33-ba8a-27a042d7c364",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

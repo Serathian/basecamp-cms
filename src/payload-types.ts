@@ -76,6 +76,7 @@ export interface Config {
     nitf_areas: NitfArea;
     nitf_locations: NitfLocation;
     nitf_dispatches: NitfDispatch;
+    nitf_gear_types: NitfGearType;
     nitf_gear_items: NitfGearItem;
     nitf_gear_sets: NitfGearSet;
     nitf_gear_reviews: NitfGearReview;
@@ -106,6 +107,7 @@ export interface Config {
     nitf_areas: NitfAreasSelect<false> | NitfAreasSelect<true>;
     nitf_locations: NitfLocationsSelect<false> | NitfLocationsSelect<true>;
     nitf_dispatches: NitfDispatchesSelect<false> | NitfDispatchesSelect<true>;
+    nitf_gear_types: NitfGearTypesSelect<false> | NitfGearTypesSelect<true>;
     nitf_gear_items: NitfGearItemsSelect<false> | NitfGearItemsSelect<true>;
     nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
     nitf_gear_reviews: NitfGearReviewsSelect<false> | NitfGearReviewsSelect<true>;
@@ -535,9 +537,9 @@ export interface NitfGearItem {
   slug?: string | null;
   brand: string;
   /**
-   * Short specific item type shown under the name (e.g., Knife, Tent, Headlamp, Sleeping Pad)
+   * Specific gear type tag shown under the name and used for tag filtering (e.g., Tent, Tarp, Knife)
    */
-  item_type?: string | null;
+  gear_type?: (number | null) | NitfGearType;
   category:
     | 'shelter'
     | 'sleep'
@@ -594,6 +596,20 @@ export interface NitfGearItem {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_types".
+ */
+export interface NitfGearType {
+  id: number;
+  name: string;
+  /**
+   * URL-safe tag slug (auto-generated from name if left blank)
+   */
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -811,6 +827,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'nitf_dispatches';
         value: number | NitfDispatch;
+      } | null)
+    | ({
+        relationTo: 'nitf_gear_types';
+        value: number | NitfGearType;
       } | null)
     | ({
         relationTo: 'nitf_gear_items';
@@ -1093,13 +1113,23 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_types_select".
+ */
+export interface NitfGearTypesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "nitf_gear_items_select".
  */
 export interface NitfGearItemsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   brand?: T;
-  item_type?: T;
+  gear_type?: T;
   category?: T;
   weight_grams?: T;
   spec_note?: T;

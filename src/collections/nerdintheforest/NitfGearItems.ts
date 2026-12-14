@@ -59,7 +59,7 @@ export const NitfGearItems: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     group: 'Nerd in the Forest',
-    defaultColumns: ['name', 'brand', 'item_type', 'category', 'weight_grams'],
+    defaultColumns: ['name', 'brand', 'gear_type', 'category', 'weight_grams'],
   },
   access: {
     read: () => true,
@@ -83,10 +83,11 @@ export const NitfGearItems: CollectionConfig = {
     },
     { name: 'brand', type: 'text', required: true },
     {
-      name: 'item_type',
-      type: 'text',
+      name: 'gear_type',
+      type: 'relationship',
+      relationTo: 'nitf_gear_types',
       admin: {
-        description: 'Short specific item type shown under the name (e.g., Knife, Tent, Headlamp, Sleeping Pad)',
+        description: 'Specific gear type tag shown under the name and used for tag filtering (e.g., Tent, Tarp, Knife)',
       },
     },
     {
