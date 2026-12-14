@@ -338,6 +338,22 @@ export interface NitfLocation {
   trailhead?: (number | null) | NitfLocation;
   elevation_gain?: number | null;
   elevation_loss?: number | null;
+  /**
+   * Display the Hammock Camping Approved surveyor stamp on this location.
+   */
+  hammock_approved?: boolean | null;
+  /**
+   * Optional hero video (MP4/WebM) uploaded directly to CMS/CDN. Takes priority over cover image and YouTube URL on the location page.
+   */
+  hero_video?: (number | null) | NitfMedia;
+  /**
+   * Optional YouTube URL (watch, youtu.be, shorts, or embed). Renders a hero Field Film video on the location page when no hero_video is uploaded, and auto-populates youtube_id.
+   */
+  youtube_url?: string | null;
+  /**
+   * Auto-extracted 11-character YouTube video ID.
+   */
+  youtube_id?: string | null;
   cover_image?: (number | null) | NitfMedia;
   updatedAt: string;
   createdAt: string;
@@ -895,6 +911,10 @@ export interface NitfLocationsSelect<T extends boolean = true> {
   trailhead?: T;
   elevation_gain?: T;
   elevation_loss?: T;
+  hammock_approved?: T;
+  hero_video?: T;
+  youtube_url?: T;
+  youtube_id?: T;
   cover_image?: T;
   updatedAt?: T;
   createdAt?: T;
