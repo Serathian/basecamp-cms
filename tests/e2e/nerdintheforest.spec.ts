@@ -23,7 +23,7 @@ test.describe('Nerd in the Forest CMS API & Seeding E2E Tests (Pirkanmaa)', () =
     const vahaRiutta = body.docs.find((l: any) => l.slug === 'vaha-riutta-laavu')
     expect(vahaRiutta).toBeDefined()
     expect(vahaRiutta.name).toBe('Vähä-Riutan laavu')
-    expect(vahaRiutta.category).toBe('shelter')
+    expect(vahaRiutta.category).toBe('double_lean_to')
     expect(vahaRiutta.latitude).toBeCloseTo(61.4045, 3)
     expect(vahaRiutta.longitude).toBeCloseTo(23.9085, 3)
 
@@ -31,7 +31,7 @@ test.describe('Nerd in the Forest CMS API & Seeding E2E Tests (Pirkanmaa)', () =
     const vahaKauas = body.docs.find((l: any) => l.slug === 'vaha-kauas-laavu')
     expect(vahaKauas).toBeDefined()
     expect(vahaKauas.name).toBe('Vähä-Kauas laavu')
-    expect(vahaKauas.category).toBe('shelter')
+    expect(vahaKauas.category).toBe('lean_to')
     expect(vahaKauas.latitude).toBeCloseTo(61.3665, 3)
     expect(vahaKauas.longitude).toBeCloseTo(23.9246, 3)
   })

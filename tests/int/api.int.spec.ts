@@ -345,7 +345,7 @@ describe('Access control — nitf_publisher RBAC & API key auth', () => {
           name: `Test Shelter ${suffix}`,
           slug: `test-shelter-${suffix}`,
           area: area.id,
-          category: 'shelter',
+          category: 'lean_to',
           latitude: 60.3,
           longitude: 24.56,
         },
