@@ -102,6 +102,7 @@ export const NitfLocations: CollectionConfig = {
         { label: 'Large Tent Pitch', value: 'large_tent_pitch' },
         { label: 'Outhouse', value: 'outhouse' },
         { label: 'Parking / Trailhead', value: 'parking' },
+        { label: 'Picnic Table', value: 'picnic_table' },
       ],
     },
     {
