@@ -356,6 +356,7 @@ export interface NitfLocation {
         | 'large_tent_pitch'
         | 'outhouse'
         | 'parking'
+        | 'picnic_table'
       )[]
     | null;
   /**
