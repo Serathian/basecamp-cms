@@ -20,6 +20,7 @@ import * as migration_20261214_094500_add_location_video_and_hammock from './202
 import * as migration_20261214_181000_refine_location_categories from './20261214_181000_refine_location_categories';
 import * as migration_20261214_190000_refine_location_amenities from './20261214_190000_refine_location_amenities';
 import * as migration_20261214_214600_add_location_picnic_table_amenity from './20261214_214600_add_location_picnic_table_amenity';
+import * as migration_20261215_064608_add_loadout_hero_and_gallery from './20261215_064608_add_loadout_hero_and_gallery';
 
 export const migrations = [
   {
@@ -110,12 +111,12 @@ export const migrations = [
   {
     up: migration_20261214_073328_add_gear_types_and_product_pages.up,
     down: migration_20261214_073328_add_gear_types_and_product_pages.down,
-    name: '20261214_073328_add_gear_types_and_product_pages'
+    name: '20261214_073328_add_gear_types_and_product_pages',
   },
   {
     up: migration_20261214_094500_add_location_video_and_hammock.up,
     down: migration_20261214_094500_add_location_video_and_hammock.down,
-    name: '20261214_094500_add_location_video_and_hammock'
+    name: '20261214_094500_add_location_video_and_hammock',
   },
   {
     up: migration_20261214_181000_refine_location_categories.up,
@@ -131,5 +132,10 @@ export const migrations = [
     up: migration_20261214_214600_add_location_picnic_table_amenity.up,
     down: migration_20261214_214600_add_location_picnic_table_amenity.down,
     name: '20261214_214600_add_location_picnic_table_amenity'
+  },
+  {
+    up: migration_20261215_064608_add_loadout_hero_and_gallery.up,
+    down: migration_20261215_064608_add_loadout_hero_and_gallery.down,
+    name: '20261215_064608_add_loadout_hero_and_gallery'
   },
 ];
