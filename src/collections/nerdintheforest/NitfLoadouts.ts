@@ -43,6 +43,34 @@ export const NitfLoadouts: CollectionConfig = {
     { name: 'temp_range', type: 'text', required: true },
     { name: 'description', type: 'textarea' },
     {
+      name: 'hero_image',
+      type: 'upload',
+      relationTo: 'nitf_media',
+      admin: {
+        description: 'Primary hero image displayed in the loadout header.',
+      },
+    },
+    {
+      name: 'gallery',
+      type: 'array',
+      label: 'Loadout Photo Gallery',
+      admin: {
+        description: 'Additional photos displayed in the loadout hero carousel.',
+      },
+      fields: [
+        {
+          name: 'image',
+          type: 'upload',
+          relationTo: 'nitf_media',
+          required: true,
+        },
+        {
+          name: 'caption',
+          type: 'text',
+        },
+      ],
+    },
+    {
       name: 'items',
       type: 'array',
       fields: [

@@ -501,6 +501,20 @@ export interface NitfLoadout {
   season: 'spring' | 'summer' | 'autumn' | 'winter';
   temp_range: string;
   description?: string | null;
+  /**
+   * Primary hero image displayed in the loadout header.
+   */
+  hero_image?: (number | null) | NitfMedia;
+  /**
+   * Additional photos displayed in the loadout hero carousel.
+   */
+  gallery?:
+    | {
+        image: number | NitfMedia;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   items?:
     | {
         item: number | NitfGearItem;
@@ -1236,6 +1250,14 @@ export interface NitfLoadoutsSelect<T extends boolean = true> {
   season?: T;
   temp_range?: T;
   description?: T;
+  hero_image?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
   items?:
     | T
     | {
