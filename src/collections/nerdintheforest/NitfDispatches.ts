@@ -216,7 +216,7 @@ export const NitfDispatches: CollectionConfig = {
         description: 'Optional: Gear loadout carried during this field expedition',
       },
     },
-    { name: 'excerpt', type: 'textarea', required: true },
+    { name: 'excerpt', type: 'textarea' },
     { name: 'weather', type: 'text' },
     { name: 'hero_image', type: 'upload', relationTo: 'nitf_media' },
     {

@@ -223,6 +223,22 @@ describe('Nerd in the Forest (NITF) 6-Model Architecture', () => {
       testDispatchId = Number(dispatch.id)
     })
 
+    it('creates a Dispatch (nitf_dispatches) without an excerpt', async () => {
+      const dispatch = await payload.create({
+        collection: 'nitf_dispatches',
+        data: {
+          title: 'Excerptless Field Dispatch',
+          slug: `excerptless-dispatch-${Date.now()}`,
+          status: 'published',
+          published_at: new Date().toISOString(),
+          locations: [testLocationId],
+        },
+      })
+      expect(dispatch.id).toBeDefined()
+      expect(dispatch.excerpt == null || dispatch.excerpt === '').toBe(true)
+      await payload.delete({ collection: 'nitf_dispatches', id: dispatch.id })
+    })
+
     it('creates a Gear Item (nitf_gear_items)', async () => {
       const gearItem = await payload.create({
         collection: 'nitf_gear_items',
