@@ -32,6 +32,49 @@ export const NitfMedia: CollectionConfig = {
   ],
   upload: {
     staticDir: 'media/nitf_media',
+    adminThumbnail: 'thumbnail',
+    imageSizes: [
+      {
+        name: 'thumbnail',
+        width: 400,
+        height: undefined,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 80 },
+        },
+      },
+      {
+        name: 'card',
+        width: 768,
+        height: undefined,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 82 },
+        },
+      },
+      {
+        name: 'tablet',
+        width: 1024,
+        height: undefined,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 82 },
+        },
+      },
+      {
+        name: 'hero',
+        width: 1600,
+        height: undefined,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 85 },
+        },
+      },
+    ],
   },
   timestamps: true,
 }

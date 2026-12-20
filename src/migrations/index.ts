@@ -23,6 +23,7 @@ import * as migration_20261214_214600_add_location_picnic_table_amenity from './
 import * as migration_20261215_064608_add_loadout_hero_and_gallery from './20261215_064608_add_loadout_hero_and_gallery';
 import * as migration_20261220_131435_make_dispatch_excerpt_optional from './20261220_131435_make_dispatch_excerpt_optional';
 import * as migration_20261220_131500_add_location_forest_kitchen_amenity from './20261220_131500_add_location_forest_kitchen_amenity';
+import * as migration_20261220_135636_add_nitf_media_image_sizes from './20261220_135636_add_nitf_media_image_sizes';
 
 export const migrations = [
   {
@@ -123,31 +124,36 @@ export const migrations = [
   {
     up: migration_20261214_181000_refine_location_categories.up,
     down: migration_20261214_181000_refine_location_categories.down,
-    name: '20261214_181000_refine_location_categories'
+    name: '20261214_181000_refine_location_categories',
   },
   {
     up: migration_20261214_190000_refine_location_amenities.up,
     down: migration_20261214_190000_refine_location_amenities.down,
-    name: '20261214_190000_refine_location_amenities'
+    name: '20261214_190000_refine_location_amenities',
   },
   {
     up: migration_20261214_214600_add_location_picnic_table_amenity.up,
     down: migration_20261214_214600_add_location_picnic_table_amenity.down,
-    name: '20261214_214600_add_location_picnic_table_amenity'
+    name: '20261214_214600_add_location_picnic_table_amenity',
   },
   {
     up: migration_20261215_064608_add_loadout_hero_and_gallery.up,
     down: migration_20261215_064608_add_loadout_hero_and_gallery.down,
-    name: '20261215_064608_add_loadout_hero_and_gallery'
+    name: '20261215_064608_add_loadout_hero_and_gallery',
   },
   {
     up: migration_20261220_131435_make_dispatch_excerpt_optional.up,
     down: migration_20261220_131435_make_dispatch_excerpt_optional.down,
-    name: '20261220_131435_make_dispatch_excerpt_optional'
+    name: '20261220_131435_make_dispatch_excerpt_optional',
   },
   {
     up: migration_20261220_131500_add_location_forest_kitchen_amenity.up,
     down: migration_20261220_131500_add_location_forest_kitchen_amenity.down,
-    name: '20261220_131500_add_location_forest_kitchen_amenity'
+    name: '20261220_131500_add_location_forest_kitchen_amenity',
+  },
+  {
+    up: migration_20261220_135636_add_nitf_media_image_sizes.up,
+    down: migration_20261220_135636_add_nitf_media_image_sizes.down,
+    name: '20261220_135636_add_nitf_media_image_sizes'
   },
 ];

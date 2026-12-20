@@ -876,6 +876,10 @@ export const fieldPassEndpoints: Endpoint[] = [
           ) AS area_name,
           m.url AS hero_image_url,
           m.filename AS hero_image_filename,
+          m.sizes_card_url AS hero_image_card_url,
+          m.sizes_card_filename AS hero_image_card_filename,
+          m.sizes_thumbnail_url AS hero_image_thumbnail_url,
+          m.sizes_thumbnail_filename AS hero_image_thumbnail_filename,
           COALESCE(d.published_at, d.created_at) AS published_at
         FROM nitf_dispatches d
         LEFT JOIN nitf_media m ON m.id = d.hero_image_id
@@ -885,13 +889,17 @@ export const fieldPassEndpoints: Endpoint[] = [
       `)
 
       const docs = (res.rows ?? []).map((row, index) => {
-        const rawUrl = typeof row.hero_image_url === 'string' && row.hero_image_url.trim()
-          ? row.hero_image_url.trim()
-          : null
-        const rawFilename = typeof row.hero_image_filename === 'string' && row.hero_image_filename.trim()
-          ? row.hero_image_filename.trim()
-          : null
-        const heroImageUrl = rawUrl ?? (rawFilename ? `/api/nitf_media/file/${encodeURIComponent(rawFilename)}` : null)
+        const pickMediaUrl = (urlVal: unknown, fileVal: unknown): string | null => {
+          if (typeof urlVal === 'string' && urlVal.trim()) return urlVal.trim()
+          if (typeof fileVal === 'string' && fileVal.trim()) {
+            return `/api/nitf_media/file/${encodeURIComponent(fileVal.trim())}`
+          }
+          return null
+        }
+        const heroImageUrl =
+          pickMediaUrl(row.hero_image_card_url, row.hero_image_card_filename) ??
+          pickMediaUrl(row.hero_image_thumbnail_url, row.hero_image_thumbnail_filename) ??
+          pickMediaUrl(row.hero_image_url, row.hero_image_filename)
         const areaName = typeof row.area_name === 'string' && row.area_name.trim()
           ? row.area_name.trim()
           : null
