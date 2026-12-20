@@ -357,6 +357,7 @@ export interface NitfLocation {
         | 'outhouse'
         | 'parking'
         | 'picnic_table'
+        | 'forest_kitchen'
       )[]
     | null;
   /**
@@ -455,7 +456,7 @@ export interface NitfDispatch {
    * Optional: Gear loadout carried during this field expedition
    */
   loadout?: (number | null) | NitfLoadout;
-  excerpt: string;
+  excerpt?: string | null;
   weather?: string | null;
   hero_image?: (number | null) | NitfMedia;
   /**

@@ -103,6 +103,7 @@ export const NitfLocations: CollectionConfig = {
         { label: 'Outhouse', value: 'outhouse' },
         { label: 'Parking / Trailhead', value: 'parking' },
         { label: 'Picnic Table', value: 'picnic_table' },
+        { label: 'Forest Kitchen', value: 'forest_kitchen' },
       ],
     },
     {

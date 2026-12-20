@@ -21,6 +21,8 @@ import * as migration_20261214_181000_refine_location_categories from './2026121
 import * as migration_20261214_190000_refine_location_amenities from './20261214_190000_refine_location_amenities';
 import * as migration_20261214_214600_add_location_picnic_table_amenity from './20261214_214600_add_location_picnic_table_amenity';
 import * as migration_20261215_064608_add_loadout_hero_and_gallery from './20261215_064608_add_loadout_hero_and_gallery';
+import * as migration_20261220_131435_make_dispatch_excerpt_optional from './20261220_131435_make_dispatch_excerpt_optional';
+import * as migration_20261220_131500_add_location_forest_kitchen_amenity from './20261220_131500_add_location_forest_kitchen_amenity';
 
 export const migrations = [
   {
@@ -137,5 +139,15 @@ export const migrations = [
     up: migration_20261215_064608_add_loadout_hero_and_gallery.up,
     down: migration_20261215_064608_add_loadout_hero_and_gallery.down,
     name: '20261215_064608_add_loadout_hero_and_gallery'
+  },
+  {
+    up: migration_20261220_131435_make_dispatch_excerpt_optional.up,
+    down: migration_20261220_131435_make_dispatch_excerpt_optional.down,
+    name: '20261220_131435_make_dispatch_excerpt_optional'
+  },
+  {
+    up: migration_20261220_131500_add_location_forest_kitchen_amenity.up,
+    down: migration_20261220_131500_add_location_forest_kitchen_amenity.down,
+    name: '20261220_131500_add_location_forest_kitchen_amenity'
   },
 ];
