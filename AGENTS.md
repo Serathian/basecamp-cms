@@ -48,7 +48,7 @@ All 9 migrations are applied to the local dev database and run automatically on 
 
 ### Issue tracker
 
-Issues are tracked centrally in GitHub Issues (`Serathian/website-stack` via `gh --repo Serathian/website-stack`). See `docs/agents/issue-tracker.md`.
+Issues are tracked centrally in GitHub Issues (`Serathian/website-stack` via `gh --repo Serathian/website-stack`) and rolled up into **GitHub Project #2 (`Website Stack`)**. Agents **must** keep Project #2 `Status` updated automatically (`Backlog` → `Ready` → `In progress` → `Testing` → `Done`) without being reminded. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
