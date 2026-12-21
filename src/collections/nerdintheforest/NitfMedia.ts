@@ -32,7 +32,12 @@ export const NitfMedia: CollectionConfig = {
   ],
   upload: {
     staticDir: 'media/nitf_media',
-    adminThumbnail: 'thumbnail',
+    adminThumbnail: ({ doc }) => {
+      const sizes = doc?.sizes as { thumbnail?: { url?: unknown } } | undefined
+      const thumbUrl = sizes?.thumbnail?.url
+      if (typeof thumbUrl === 'string' && thumbUrl.length > 0) return thumbUrl
+      return typeof doc?.url === 'string' && doc.url.length > 0 ? doc.url : null
+    },
     imageSizes: [
       {
         name: 'thumbnail',

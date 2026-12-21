@@ -168,6 +168,8 @@ export const NitfDispatches: CollectionConfig = {
       name: 'trail_geometry',
       type: 'json',
       admin: {
+        hidden: true,
+        readOnly: true,
         description: 'Array of [lng, lat] coordinate pairs defining the traversed GPS route (auto-generated from GPX or manual).',
       },
     },
