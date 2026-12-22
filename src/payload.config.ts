@@ -22,6 +22,7 @@ import { NitfLoadouts } from './collections/nerdintheforest/NitfLoadouts'
 import { NitfFieldPasses } from './collections/nerdintheforest/NitfFieldPasses'
 import { NitfMagicLinks } from './collections/nerdintheforest/NitfMagicLinks'
 import { NitfPolarEvents } from './collections/nerdintheforest/NitfPolarEvents'
+import { NitfLegalSettings } from './globals/NitfLegalSettings'
 import { buildS3StoragePlugin } from './lib/s3StoragePlugin'
 import { fieldPassEndpoints } from './endpoints/fieldPass'
 
@@ -54,6 +55,7 @@ export default buildConfig({
     NitfMagicLinks,
     NitfPolarEvents,
   ],
+  globals: [NitfLegalSettings],
   endpoints: fieldPassEndpoints,
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'dev-secret-must-be-at-least-32-chars-long',

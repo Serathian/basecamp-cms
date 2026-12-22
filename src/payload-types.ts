@@ -124,8 +124,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    nitf_legal_settings: NitfLegalSetting;
+  };
+  globalsSelect: {
+    nitf_legal_settings: NitfLegalSettingsSelect<false> | NitfLegalSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -776,7 +780,7 @@ export interface NitfGearSet {
  */
 export interface NitfFieldPass {
   id: number;
-  email: string;
+  email_hash: string;
   status: 'active' | 'revoked';
   polar_customer_id?: string | null;
   polar_order_id?: string | null;
@@ -1363,7 +1367,7 @@ export interface NitfLoadoutsSelect<T extends boolean = true> {
  * via the `definition` "nitf_field_passes_select".
  */
 export interface NitfFieldPassesSelect<T extends boolean = true> {
-  email?: T;
+  email_hash?: T;
   status?: T;
   polar_customer_id?: T;
   polar_order_id?: T;
@@ -1444,6 +1448,48 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_legal_settings".
+ */
+export interface NitfLegalSetting {
+  id: number;
+  operator_name: string;
+  contact_email: string;
+  location_country: string;
+  /**
+   * Optional postal address. Only displayed publicly when populated.
+   */
+  postal_address?: string | null;
+  /**
+   * Optional Business ID / Y-tunnus (leave blank if operating as an individual).
+   */
+  business_id?: string | null;
+  last_updated?: string | null;
+  terms_markdown: string;
+  privacy_markdown: string;
+  refund_markdown: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_legal_settings_select".
+ */
+export interface NitfLegalSettingsSelect<T extends boolean = true> {
+  operator_name?: T;
+  contact_email?: T;
+  location_country?: T;
+  postal_address?: T;
+  business_id?: T;
+  last_updated?: T;
+  terms_markdown?: T;
+  privacy_markdown?: T;
+  refund_markdown?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

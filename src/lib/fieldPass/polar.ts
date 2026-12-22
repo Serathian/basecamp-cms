@@ -201,3 +201,53 @@ export function extractPolarAmountCents(data: Record<string, unknown> | null | u
   }
   return null
 }
+
+export interface PolarCustomerLookupResult {
+  id: string
+  email: string
+}
+
+/**
+ * Look up a Polar customer by email using the Polar Customers API when
+ * POLAR_ACCESS_TOKEN is configured and mock mode is disabled.
+ * Returns null gracefully when unconfigured, in mock mode, or on API failure.
+ */
+export async function findPolarCustomerByEmail(
+  email: string,
+): Promise<PolarCustomerLookupResult | null> {
+  if (isPolarMockMode()) return null
+  const accessToken = process.env.POLAR_ACCESS_TOKEN?.trim()
+  if (!accessToken) return null
+
+  const normalized = email.trim().toLowerCase()
+  if (!normalized) return null
+
+  try {
+    const url = `${getPolarBaseUrl()}/customers/?email=${encodeURIComponent(normalized)}&limit=1`
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+    })
+    if (!response.ok) return null
+
+    const data = (await response.json()) as {
+      items?: Array<{ id?: unknown; email?: unknown }>
+    }
+    const items = Array.isArray(data?.items) ? data.items : []
+    for (const item of items) {
+      if (
+        typeof item?.id === 'string' &&
+        typeof item?.email === 'string' &&
+        item.email.trim().toLowerCase() === normalized
+      ) {
+        return { id: item.id, email: normalized }
+      }
+    }
+    return null
+  } catch {
+    return null
+  }
+}

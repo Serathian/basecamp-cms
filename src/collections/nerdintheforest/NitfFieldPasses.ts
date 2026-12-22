@@ -1,19 +1,12 @@
-import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 import admin from '../users/access/admin'
-
-const normalizeEmail: CollectionBeforeValidateHook = ({ data }) => {
-  if (data && typeof data.email === 'string') {
-    data.email = data.email.trim().toLowerCase()
-  }
-  return data
-}
 
 export const NitfFieldPasses: CollectionConfig = {
   slug: 'nitf_field_passes',
   admin: {
-    useAsTitle: 'email',
+    useAsTitle: 'email_hash',
     group: 'Nerd in the Forest',
-    defaultColumns: ['email', 'status', 'source', 'purchased_at', 'last_login_at'],
+    defaultColumns: ['email_hash', 'status', 'source', 'purchased_at', 'last_login_at'],
   },
   access: {
     read: admin,
@@ -21,13 +14,10 @@ export const NitfFieldPasses: CollectionConfig = {
     update: admin,
     delete: admin,
   },
-  hooks: {
-    beforeValidate: [normalizeEmail],
-  },
   fields: [
     {
-      name: 'email',
-      type: 'email',
+      name: 'email_hash',
+      type: 'text',
       required: true,
       unique: true,
       index: true,

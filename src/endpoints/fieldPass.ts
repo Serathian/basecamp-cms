@@ -5,6 +5,7 @@ import {
   buildClearSessionCookieHeader,
   buildSessionCookieHeader,
   FIELD_PASS_CHECKOUT_PROOF_HEADER,
+  hashFieldPassEmail,
   mintCheckoutProof,
   mintFieldPassSessionToken,
   resolveFieldPassAccess,
@@ -14,6 +15,7 @@ import {
   createPolarCheckout,
   extractPolarAmountCents,
   extractPolarEmail,
+  findPolarCustomerByEmail,
   getConfiguredPolarProductIds,
   getFrontendBaseUrl,
   isPolarMockMode,
@@ -133,6 +135,7 @@ async function upsertActiveFieldPass(args: {
   currency?: string | null
 }) {
   const { req, email } = args
+  const emailHash = hashFieldPassEmail(email)
   let existing: NitfFieldPass | null = null
 
   if (args.polarOrderId) {
@@ -145,19 +148,29 @@ async function upsertActiveFieldPass(args: {
     existing = byOrder.docs[0] ?? null
   }
 
-  if (!existing) {
-    const byEmail = await req.payload.find({
+  if (!existing && args.polarCustomerId) {
+    const byCustomer = await req.payload.find({
       collection: 'nitf_field_passes',
       overrideAccess: true,
       limit: 1,
-      where: { email: { equals: email } },
+      where: { polar_customer_id: { equals: args.polarCustomerId } },
     })
-    existing = byEmail.docs[0] ?? null
+    existing = byCustomer.docs[0] ?? null
+  }
+
+  if (!existing) {
+    const byEmailHash = await req.payload.find({
+      collection: 'nitf_field_passes',
+      overrideAccess: true,
+      limit: 1,
+      where: { email_hash: { equals: emailHash } },
+    })
+    existing = byEmailHash.docs[0] ?? null
   }
 
   const nowIso = new Date().toISOString()
   const data: {
-    email: string
+    email_hash: string
     status: 'active' | 'revoked'
     source: 'polar' | 'manual' | 'test'
     purchased_at: string
@@ -168,7 +181,7 @@ async function upsertActiveFieldPass(args: {
     amount_cents?: number | null
     currency?: string | null
   } = {
-    email,
+    email_hash: emailHash,
     status: 'active',
     source: args.source,
     purchased_at: existing?.purchased_at || nowIso,
@@ -243,7 +256,7 @@ async function revokeFieldPass(args: {
       collection: 'nitf_field_passes',
       overrideAccess: true,
       limit: 1,
-      where: { email: { equals: args.email } },
+      where: { email_hash: { equals: hashFieldPassEmail(args.email) } },
     })
     existing = res.docs[0] ?? null
   }
@@ -466,14 +479,14 @@ export const fieldPassEndpoints: Endpoint[] = [
             try {
               await issueMagicLinkForMember({
                 req,
-                email: member.email,
+                email,
                 membershipId: member.id,
                 redirectTo: safeReturnTo,
                 kind: 'welcome',
               })
             } catch (mailErr) {
               req.payload.logger.error(
-                `Field Pass welcome email failed for ${member.email}: ${mailErr}`,
+                `Field Pass welcome email failed for member ${member.id}: ${mailErr}`,
               )
             }
           }
@@ -551,7 +564,7 @@ export const fieldPassEndpoints: Endpoint[] = [
       try {
         await issueMagicLinkForMember({
           req,
-          email: member.email,
+          email,
           membershipId: member.id,
           redirectTo: safeReturnTo,
           kind: 'welcome',
@@ -576,6 +589,21 @@ export const fieldPassEndpoints: Endpoint[] = [
 
       const email = normalizeEmail(body.email)
       const safeRedirectTo = sanitizeReturnPath(body.redirectTo, '/')
+      const emailHash = hashFieldPassEmail(email)
+
+      const drizzle = (
+        req.payload.db as {
+          drizzle?: {
+            execute: (q: ReturnType<typeof sql>) => Promise<{ rows?: Array<Record<string, unknown>> }>
+          }
+        }
+      ).drizzle
+      if (drizzle) {
+        await drizzle.execute(sql`
+          DELETE FROM nitf_magic_links
+          WHERE expires_at <= NOW()
+        `)
+      }
 
       const existing = await req.payload.find({
         collection: 'nitf_field_passes',
@@ -583,24 +611,42 @@ export const fieldPassEndpoints: Endpoint[] = [
         limit: 1,
         where: {
           and: [
-            { email: { equals: email } },
+            { email_hash: { equals: emailHash } },
             { status: { equals: 'active' } },
           ],
         },
       })
 
-      const member = existing.docs[0]
+      let member = existing.docs[0]
+      if (!member) {
+        const polarCustomer = await findPolarCustomerByEmail(email)
+        if (polarCustomer) {
+          const byPolarCustomer = await req.payload.find({
+            collection: 'nitf_field_passes',
+            overrideAccess: true,
+            limit: 1,
+            where: {
+              and: [
+                { polar_customer_id: { equals: polarCustomer.id } },
+                { status: { equals: 'active' } },
+              ],
+            },
+          })
+          member = byPolarCustomer.docs[0]
+        }
+      }
+
       if (member) {
         try {
           await issueMagicLinkForMember({
             req,
-            email: member.email,
+            email,
             membershipId: member.id,
             redirectTo: safeRedirectTo,
             kind: 'signin',
           })
         } catch (err) {
-          req.payload.logger.error(`Magic link delivery failed for ${member.email}: ${err}`)
+          req.payload.logger.error(`Magic link delivery failed for member ${member.id}: ${err}`)
         }
       }
 
@@ -631,17 +677,23 @@ export const fieldPassEndpoints: Endpoint[] = [
         }
       ).drizzle
 
-      // Atomic conditional UPDATE prevents concurrent replay of single-use tokens
-      const updateRes = await drizzle.execute(sql`
-        UPDATE nitf_magic_links
-        SET consumed_at = NOW(), updated_at = NOW()
+      // Purge expired magic links opportunistically
+      await drizzle.execute(sql`
+        DELETE FROM nitf_magic_links
+        WHERE expires_at <= NOW()
+      `)
+
+      // Atomic conditional DELETE prevents concurrent replay of single-use tokens
+      // and leaves zero consumed PII rows in Postgres.
+      const deleteRes = await drizzle.execute(sql`
+        DELETE FROM nitf_magic_links
         WHERE token_hash = ${tokenHash}
           AND consumed_at IS NULL
           AND expires_at > NOW()
         RETURNING id, email, membership_id, redirect_to
       `)
 
-      const consumedRow = updateRes.rows?.[0]
+      const consumedRow = deleteRes.rows?.[0]
       if (!consumedRow) {
         return Response.json({ error: 'Invalid or expired sign-in link' }, { status: 401 })
       }
@@ -657,13 +709,13 @@ export const fieldPassEndpoints: Endpoint[] = [
       }
 
       if (!membership && typeof consumedRow.email === 'string') {
-        const byEmail = await req.payload.find({
+        const byEmailHash = await req.payload.find({
           collection: 'nitf_field_passes',
           overrideAccess: true,
           limit: 1,
-          where: { email: { equals: normalizeEmail(consumedRow.email) } },
+          where: { email_hash: { equals: hashFieldPassEmail(consumedRow.email) } },
         })
-        membership = byEmail.docs[0] ?? null
+        membership = byEmailHash.docs[0] ?? null
       }
 
       if (!membership || membership.status !== 'active') {
@@ -678,9 +730,13 @@ export const fieldPassEndpoints: Endpoint[] = [
       })
 
       const redirectTo = sanitizeReturnPath(consumedRow.redirect_to, '/')
+      const memberEmail =
+        typeof consumedRow.email === 'string' && consumedRow.email.trim()
+          ? normalizeEmail(consumedRow.email)
+          : null
       const sessionToken = mintFieldPassSessionToken({
         memberId: Number(membership.id),
-        email: membership.email,
+        email: memberEmail,
       })
 
       const headers = new Headers()
@@ -691,7 +747,7 @@ export const fieldPassEndpoints: Endpoint[] = [
           ok: true,
           sessionToken,
           member: {
-            email: membership.email,
+            email: memberEmail,
             status: membership.status,
           },
           redirectTo,
@@ -715,7 +771,7 @@ export const fieldPassEndpoints: Endpoint[] = [
 
       const member = access.member
         ? {
-            email: access.member.email,
+            email: access.email ?? null,
             status: access.member.status,
             purchasedAt: access.member.purchased_at ?? null,
           }
@@ -1037,7 +1093,6 @@ export const fieldPassEndpoints: Endpoint[] = [
 
       const sessionToken = mintFieldPassSessionToken({
         memberId: Number(member.id),
-        email: member.email,
       })
 
       const headers = new Headers()
@@ -1048,7 +1103,7 @@ export const fieldPassEndpoints: Endpoint[] = [
           activated: true,
           sessionToken,
           member: {
-            email: member.email,
+            email: null,
             status: member.status,
             purchasedAt: member.purchased_at ?? null,
           },

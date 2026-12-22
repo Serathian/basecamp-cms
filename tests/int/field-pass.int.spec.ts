@@ -17,6 +17,7 @@ import {
 import {
   FIELD_PASS_CHECKOUT_PROOF_HEADER,
   FIELD_PASS_HEADER_NAME,
+  hashFieldPassEmail,
   mintFieldPassSessionToken,
 } from '@/lib/fieldPass/session'
 import {
@@ -575,13 +576,14 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const passQuery = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: 'member1@example.com' } },
+        where: { email_hash: { equals: hashFieldPassEmail('member1@example.com') } },
       })
       expect(passQuery.docs).toHaveLength(1)
       const passDoc = passQuery.docs[0]
       createdIds.fieldPasses.push(Number(passDoc.id))
       expect(passDoc.status).toBe('active')
       expect(passDoc.amount_cents).toBe(1900)
+      expect((passDoc as unknown as Record<string, unknown>).email).toBeUndefined()
 
       const eventQuery = await payload.find({
         collection: 'nitf_polar_events',
@@ -601,7 +603,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const completeJson = await completeRes.json()
       expect(completeJson.activated).toBe(true)
       expect(completeJson.sessionToken).toMatch(/^v1\./)
-      expect(completeJson.member.email).toBe('member1@example.com')
+      expect(completeJson.member.email).toBeNull()
       expect(completeRes.headers.get('set-cookie')).toContain('nitf_field_pass=')
       expect(completeRes.headers.get('set-cookie')).toContain('HttpOnly')
 
@@ -612,7 +614,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       expect(sessRes.status).toBe(200)
       const sessJson = await sessRes.json()
       expect(sessJson.authenticated).toBe(true)
-      expect(sessJson.member.email).toBe('member1@example.com')
+      expect(sessJson.member.email).toBeNull()
       expect(sessJson.devCapabilities).toEqual({ mockCheckout: true, devOutbox: true })
 
       // 6. Deliver order.refunded webhook -> revokes pass & invalidates session immediately
@@ -670,7 +672,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const pass = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: email } },
+        where: { email_hash: { equals: hashFieldPassEmail(email) } },
       })
       expect(pass.docs).toHaveLength(1)
       expect(pass.docs[0].status).toBe('active')
@@ -710,7 +712,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const passAfterActive = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: email } },
+        where: { email_hash: { equals: hashFieldPassEmail(email) } },
       })
       expect(passAfterActive.docs).toHaveLength(1)
       expect(passAfterActive.docs[0].status).toBe('active')
@@ -744,7 +746,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const passAfterRevoke = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: email } },
+        where: { email_hash: { equals: hashFieldPassEmail(email) } },
       })
       expect(passAfterRevoke.docs[0].status).toBe('revoked')
 
@@ -794,7 +796,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
         const noProdPass = await payload.find({
           collection: 'nitf_field_passes',
           overrideAccess: true,
-          where: { email: { equals: noProdEmail } },
+          where: { email_hash: { equals: hashFieldPassEmail(noProdEmail) } },
         })
         expect(noProdPass.docs).toHaveLength(0)
 
@@ -844,7 +846,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
         const lifePass = await payload.find({
           collection: 'nitf_field_passes',
           overrideAccess: true,
-          where: { email: { equals: upgEmail } },
+          where: { email_hash: { equals: hashFieldPassEmail(upgEmail) } },
         })
         expect(lifePass.docs).toHaveLength(1)
         expect(lifePass.docs[0].status).toBe('active')
@@ -882,7 +884,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const passRes = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: email } },
+        where: { email_hash: { equals: hashFieldPassEmail(email) } },
       })
       const pass = passRes.docs[0]
       expect(pass).toBeDefined()
@@ -963,6 +965,13 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       expect(unsafeVerify.status).toBe(200)
       expect((await unsafeVerify.json()).redirectTo).toBe('/')
 
+      const remainingLinks = await payload.find({
+        collection: 'nitf_magic_links',
+        overrideAccess: true,
+        where: { email: { equals: email } },
+      })
+      expect(remainingLinks.docs).toHaveLength(0)
+
       // Verify expired magic link is rejected
       const expiredRaw = crypto.randomBytes(32).toString('hex')
       const expiredHash = crypto.createHash('sha256').update(expiredRaw, 'utf8').digest('hex')
@@ -990,18 +999,19 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
     })
 
     it('gracefully falls back to unauthenticated for deleted membership or invalid sub claim', async () => {
+      const deletedEmail = `deleted-${Date.now()}@example.com`
       const tempPass = await payload.create({
         collection: 'nitf_field_passes',
         overrideAccess: true,
         data: {
-          email: `deleted-${Date.now()}@example.com`,
+          email_hash: hashFieldPassEmail(deletedEmail),
           status: 'active',
           source: 'test',
         },
       })
       const tokenForDeleted = mintFieldPassSessionToken({
         memberId: Number(tempPass.id),
-        email: tempPass.email,
+        email: deletedEmail,
       })
       await payload.delete({
         collection: 'nitf_field_passes',
@@ -1053,11 +1063,12 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
     let memberToken: string
 
     beforeAll(async () => {
+      const redactionEmail = `redaction-member-${Date.now()}@example.com`
       const member = await payload.create({
         collection: 'nitf_field_passes',
         overrideAccess: true,
         data: {
-          email: `redaction-member-${Date.now()}@example.com`,
+          email_hash: hashFieldPassEmail(redactionEmail),
           status: 'active',
           source: 'test',
         },
@@ -1065,7 +1076,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       createdIds.fieldPasses.push(Number(member.id))
       memberToken = mintFieldPassSessionToken({
         memberId: Number(member.id),
-        email: member.email,
+        email: redactionEmail,
       })
     })
 

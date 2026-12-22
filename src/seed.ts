@@ -1,6 +1,15 @@
 import 'dotenv/config'
 import { getPayload, type Payload } from 'payload'
 import config from './payload.config'
+import {
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_LEGAL_LAST_UPDATED,
+  DEFAULT_LOCATION_COUNTRY,
+  DEFAULT_OPERATOR_NAME,
+  DEFAULT_PRIVACY_MARKDOWN,
+  DEFAULT_REFUND_MARKDOWN,
+  DEFAULT_TERMS_MARKDOWN,
+} from './lib/fieldPass/legalDefaults'
 
 export const SEED_USER = {
   email: process.env.ADMIN_EMAIL || 'dev@payloadcms.com',
@@ -1029,6 +1038,26 @@ export async function seed(existingPayload?: Payload) {
       })
       console.log('✓ Created nitf_dispatch: Quiet Ridge Bivouac Above the Kettle Tarn')
     }
+  }
+
+  // Seed NITF Legal Settings global if not yet populated
+  const existingLegal = await payload.findGlobal({
+    slug: 'nitf_legal_settings',
+  })
+  if (!existingLegal?.terms_markdown) {
+    await payload.updateGlobal({
+      slug: 'nitf_legal_settings',
+      data: {
+        operator_name: DEFAULT_OPERATOR_NAME,
+        contact_email: DEFAULT_CONTACT_EMAIL,
+        location_country: DEFAULT_LOCATION_COUNTRY,
+        last_updated: DEFAULT_LEGAL_LAST_UPDATED,
+        terms_markdown: DEFAULT_TERMS_MARKDOWN,
+        privacy_markdown: DEFAULT_PRIVACY_MARKDOWN,
+        refund_markdown: DEFAULT_REFUND_MARKDOWN,
+      },
+    })
+    console.log('✓ Seeded nitf_legal_settings global')
   }
 
   console.log('--- Basecamp CMS Database Seed Finished Successfully ---')
