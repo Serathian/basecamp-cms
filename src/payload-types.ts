@@ -76,6 +76,7 @@ export interface Config {
     nitf_areas: NitfArea;
     nitf_locations: NitfLocation;
     nitf_dispatches: NitfDispatch;
+    nitf_trips: NitfTrip;
     nitf_gear_types: NitfGearType;
     nitf_gear_items: NitfGearItem;
     nitf_gear_sets: NitfGearSet;
@@ -107,6 +108,7 @@ export interface Config {
     nitf_areas: NitfAreasSelect<false> | NitfAreasSelect<true>;
     nitf_locations: NitfLocationsSelect<false> | NitfLocationsSelect<true>;
     nitf_dispatches: NitfDispatchesSelect<false> | NitfDispatchesSelect<true>;
+    nitf_trips: NitfTripsSelect<false> | NitfTripsSelect<true>;
     nitf_gear_types: NitfGearTypesSelect<false> | NitfGearTypesSelect<true>;
     nitf_gear_items: NitfGearItemsSelect<false> | NitfGearItemsSelect<true>;
     nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
@@ -494,6 +496,14 @@ export interface NitfDispatch {
    * Optional: Gear loadout carried during this field expedition
    */
   loadout?: (number | null) | NitfLoadout;
+  /**
+   * Optional: Multi-day expedition / trip series this dispatch belongs to
+   */
+  trip?: (number | null) | NitfTrip;
+  /**
+   * Optional: Day number within the linked multi-day trip (1-based)
+   */
+  day_number?: number | null;
   excerpt?: string | null;
   weather?: string | null;
   hero_image?: (number | null) | NitfMedia;
@@ -776,6 +786,21 @@ export interface NitfGearSet {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_trips".
+ */
+export interface NitfTrip {
+  id: number;
+  title: string;
+  slug: string;
+  summary?: string | null;
+  total_days: number;
+  start_date?: string | null;
+  end_date?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "nitf_field_passes".
  */
 export interface NitfFieldPass {
@@ -891,6 +916,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'nitf_dispatches';
         value: number | NitfDispatch;
+      } | null)
+    | ({
+        relationTo: 'nitf_trips';
+        value: number | NitfTrip;
       } | null)
     | ({
         relationTo: 'nitf_gear_types';
@@ -1204,6 +1233,8 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
   duration_hours?: T;
   locations?: T;
   loadout?: T;
+  trip?: T;
+  day_number?: T;
   excerpt?: T;
   weather?: T;
   hero_image?: T;
@@ -1216,6 +1247,20 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
         id?: T;
       };
   content?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_trips_select".
+ */
+export interface NitfTripsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  total_days?: T;
+  start_date?: T;
+  end_date?: T;
   updatedAt?: T;
   createdAt?: T;
 }

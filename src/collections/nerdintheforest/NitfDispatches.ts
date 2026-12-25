@@ -218,6 +218,22 @@ export const NitfDispatches: CollectionConfig = {
         description: 'Optional: Gear loadout carried during this field expedition',
       },
     },
+    {
+      name: 'trip',
+      type: 'relationship',
+      relationTo: 'nitf_trips',
+      admin: {
+        description: 'Optional: Multi-day expedition / trip series this dispatch belongs to',
+      },
+    },
+    {
+      name: 'day_number',
+      type: 'number',
+      min: 1,
+      admin: {
+        description: 'Optional: Day number within the linked multi-day trip (1-based)',
+      },
+    },
     { name: 'excerpt', type: 'textarea' },
     { name: 'weather', type: 'text' },
     { name: 'hero_image', type: 'upload', relationTo: 'nitf_media' },
