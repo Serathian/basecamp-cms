@@ -13,7 +13,7 @@ export const NitfGearSets: CollectionConfig = {
   slug: 'nitf_gear_sets',
   admin: {
     useAsTitle: 'name',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Items',
     defaultColumns: ['name', 'category', 'slug'],
   },
   access: {

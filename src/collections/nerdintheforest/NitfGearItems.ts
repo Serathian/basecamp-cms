@@ -53,7 +53,7 @@ export const NitfGearItems: CollectionConfig = {
   slug: 'nitf_gear_items',
   admin: {
     useAsTitle: 'name',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Items',
     defaultColumns: ['name', 'brand', 'gear_type', 'category', 'weight_grams'],
   },
   access: {

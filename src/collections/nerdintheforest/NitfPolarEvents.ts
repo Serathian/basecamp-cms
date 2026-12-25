@@ -5,7 +5,7 @@ export const NitfPolarEvents: CollectionConfig = {
   slug: 'nitf_polar_events',
   admin: {
     useAsTitle: 'webhook_id',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Polar',
     defaultColumns: ['webhook_id', 'event_type', 'polar_order_id', 'processed_at'],
   },
   access: {

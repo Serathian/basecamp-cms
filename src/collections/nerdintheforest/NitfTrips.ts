@@ -6,7 +6,7 @@ export const NitfTrips: CollectionConfig = {
   slug: 'nitf_trips',
   admin: {
     useAsTitle: 'title',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Dispatches',
     defaultColumns: ['title', 'slug', 'total_days', 'start_date', 'end_date'],
   },
   access: {

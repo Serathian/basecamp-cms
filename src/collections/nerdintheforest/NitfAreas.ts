@@ -20,7 +20,7 @@ export const NitfAreas: CollectionConfig = {
   slug: 'nitf_areas',
   admin: {
     useAsTitle: 'name',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Locations',
     defaultColumns: ['name', 'slug', 'country'],
   },
   access: {

@@ -58,7 +58,7 @@ export const NitfDispatches: CollectionConfig = {
   slug: 'nitf_dispatches',
   admin: {
     useAsTitle: 'title',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Dispatches',
     defaultColumns: ['title', 'status', 'published_at', 'locations'],
   },
   access: {

@@ -8,7 +8,7 @@ export const NitfMedia: CollectionConfig = {
   slug: 'nitf_media',
   admin: {
     useAsTitle: 'filename',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Dispatches',
   },
   access: {
     read: async ({ req }): Promise<AccessResult> => {

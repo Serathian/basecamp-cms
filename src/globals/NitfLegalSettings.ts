@@ -15,7 +15,7 @@ export const NitfLegalSettings: GlobalConfig = {
   slug: 'nitf_legal_settings',
   label: 'Legal & Operator Settings',
   admin: {
-    group: 'Nerd in the Forest',
+    group: 'NITF — Polar',
   },
   access: {
     read: anyone,

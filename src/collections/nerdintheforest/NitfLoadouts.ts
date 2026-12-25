@@ -7,7 +7,7 @@ export const NitfLoadouts: CollectionConfig = {
   slug: 'nitf_loadouts',
   admin: {
     useAsTitle: 'title',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Items',
     defaultColumns: ['title', 'season', 'temp_range'],
   },
   access: {

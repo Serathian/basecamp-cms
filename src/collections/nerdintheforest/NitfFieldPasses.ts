@@ -5,7 +5,7 @@ export const NitfFieldPasses: CollectionConfig = {
   slug: 'nitf_field_passes',
   admin: {
     useAsTitle: 'email_hash',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Polar',
     defaultColumns: ['email_hash', 'status', 'source', 'purchased_at', 'last_login_at'],
   },
   access: {

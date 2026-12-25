@@ -6,6 +6,7 @@ export const JrProjects: CollectionConfig = {
   slug: 'jr_projects',
   admin: {
     useAsTitle: 'title',
+    group: 'Jake Reddy',
     defaultColumns: ['title', 'featured', 'updatedAt'],
   },
   access: {

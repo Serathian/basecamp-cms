@@ -38,21 +38,27 @@ export default buildConfig({
     },
   },
   collections: [
+    // Admin
     Users,
     Authors,
-    JrMedia,
+    // Jake Reddy
     JrPosts,
     JrProjects,
-    NitfMedia,
-    NitfAreas,
-    NitfLocations,
+    JrMedia,
+    // NITF — Dispatches
     NitfDispatches,
     NitfTrips,
-    NitfGearTypes,
+    NitfMedia,
+    // NITF — Locations
+    NitfLocations,
+    NitfAreas,
+    // NITF — Items
     NitfGearItems,
+    NitfGearTypes,
     NitfGearSets,
     NitfGearReviews,
     NitfLoadouts,
+    // NITF — Polar
     NitfFieldPasses,
     NitfMagicLinks,
     NitfPolarEvents,

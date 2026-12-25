@@ -7,7 +7,7 @@ export const NitfGearReviews: CollectionConfig = {
   slug: 'nitf_gear_reviews',
   admin: {
     useAsTitle: 'title',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Items',
     defaultColumns: ['title', 'gear_item', 'topic', 'published_at'],
   },
   access: {

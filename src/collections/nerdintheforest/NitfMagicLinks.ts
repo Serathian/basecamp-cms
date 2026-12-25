@@ -5,7 +5,7 @@ export const NitfMagicLinks: CollectionConfig = {
   slug: 'nitf_magic_links',
   admin: {
     useAsTitle: 'email',
-    group: 'Nerd in the Forest',
+    group: 'NITF — Polar',
     defaultColumns: ['email', 'expires_at', 'consumed_at', 'createdAt'],
   },
   access: {
