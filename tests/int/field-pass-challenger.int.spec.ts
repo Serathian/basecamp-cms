@@ -10,6 +10,7 @@ import {
   FIELD_PASS_CHECKOUT_PROOF_HEADER,
   FIELD_PASS_COOKIE_NAME,
   FIELD_PASS_HEADER_NAME,
+  hashFieldPassEmail,
   mintCheckoutProof,
   mintFieldPassSessionToken,
 } from '@/lib/fieldPass/session'
@@ -823,11 +824,12 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
     })
 
     it('rejects forged, expired, wrong-typ (checkoutProof), and revoked tokens on /api/nitf_media and /file/<gpx>', async () => {
+      const probeEmail = `media-probe-${Date.now()}@example.com`
       const tempMember = await payload.create({
         collection: 'nitf_field_passes',
         overrideAccess: true,
         data: {
-          email: `media-probe-${Date.now()}@example.com`,
+          email_hash: hashFieldPassEmail(probeEmail),
           status: 'active',
           source: 'test',
         },
@@ -836,7 +838,7 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
 
       const expiredToken = mintFieldPassSessionToken({
         memberId: Number(tempMember.id),
-        email: tempMember.email,
+        email: probeEmail,
         ttlSeconds: -30,
       })
       const checkoutProofToken = mintCheckoutProof('mock_chk_not_a_session')
@@ -857,7 +859,7 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
       // Valid token works, then fails immediately when revoked
       const validToken = mintFieldPassSessionToken({
         memberId: Number(tempMember.id),
-        email: tempMember.email,
+        email: probeEmail,
       })
       const okRes = await callRest('GET', `nitf_media/file/${encodeURIComponent(gpxFilename)}`, {
         headers: { [FIELD_PASS_HEADER_NAME]: validToken },
@@ -926,7 +928,7 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
       const passRes = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: email } },
+        where: { email_hash: { equals: hashFieldPassEmail(email) } },
       })
       createdIds.fieldPasses.push(Number(passRes.docs[0].id))
 
@@ -994,7 +996,7 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
       const wrongPass = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: wrongProdEmail } },
+        where: { email_hash: { equals: hashFieldPassEmail(wrongProdEmail) } },
       })
       expect(wrongPass.docs).toHaveLength(0)
       const wrongEv = await payload.find({
@@ -1033,7 +1035,7 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
       const concPass = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: dupEmail } },
+        where: { email_hash: { equals: hashFieldPassEmail(dupEmail) } },
       })
       concPass.docs.forEach((d) => createdIds.fieldPasses.push(Number(d.id)))
       const concMl = await payload.find({
@@ -1120,7 +1122,7 @@ describe('Field Pass Empirical Challenger Probes (basecamp-cms)', () => {
       const passRes = await payload.find({
         collection: 'nitf_field_passes',
         overrideAccess: true,
-        where: { email: { equals: email } },
+        where: { email_hash: { equals: hashFieldPassEmail(email) } },
       })
       createdIds.fieldPasses.push(Number(passRes.docs[0].id))
 

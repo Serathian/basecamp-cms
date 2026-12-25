@@ -24,6 +24,7 @@ import * as migration_20261215_064608_add_loadout_hero_and_gallery from './20261
 import * as migration_20261220_131435_make_dispatch_excerpt_optional from './20261220_131435_make_dispatch_excerpt_optional';
 import * as migration_20261220_131500_add_location_forest_kitchen_amenity from './20261220_131500_add_location_forest_kitchen_amenity';
 import * as migration_20261220_135636_add_nitf_media_image_sizes from './20261220_135636_add_nitf_media_image_sizes';
+import * as migration_20261222_220500_field_pass_legal_and_gdpr from './20261222_220500_field_pass_legal_and_gdpr';
 
 export const migrations = [
   {
@@ -155,5 +156,10 @@ export const migrations = [
     up: migration_20261220_135636_add_nitf_media_image_sizes.up,
     down: migration_20261220_135636_add_nitf_media_image_sizes.down,
     name: '20261220_135636_add_nitf_media_image_sizes'
+  },
+  {
+    up: migration_20261222_220500_field_pass_legal_and_gdpr.up,
+    down: migration_20261222_220500_field_pass_legal_and_gdpr.down,
+    name: '20261222_220500_field_pass_legal_and_gdpr',
   },
 ];

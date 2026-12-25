@@ -31,6 +31,7 @@ import { NitfLoadouts } from './collections/nerdintheforest/NitfLoadouts'
 import { NitfFieldPasses } from './collections/nerdintheforest/NitfFieldPasses'
 import { NitfMagicLinks } from './collections/nerdintheforest/NitfMagicLinks'
 import { NitfPolarEvents } from './collections/nerdintheforest/NitfPolarEvents'
+import { NitfLegalSettings } from './globals/NitfLegalSettings'
 import { buildS3StoragePlugin } from './lib/s3StoragePlugin'
 
 const filename = fileURLToPath(import.meta.url)
@@ -64,6 +65,7 @@ export default buildConfig({
     NitfMagicLinks,
     NitfPolarEvents,
   ],
+  globals: [NitfLegalSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

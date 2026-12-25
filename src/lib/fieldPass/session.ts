@@ -12,7 +12,7 @@ const DEFAULT_CHECKOUT_PROOF_TTL_SECONDS = 30 * 60 // 30 minutes
 export interface FieldPassSessionPayload {
   typ: 'field_pass'
   sub: number
-  email: string
+  email?: string
   iat: number
   exp: number
 }
@@ -28,6 +28,7 @@ export interface FieldPassAccessResult {
   hasAccess: boolean
   isStaff: boolean
   member: NitfFieldPass | null
+  email?: string | null
 }
 
 function getSigningSecret(): string {
@@ -48,6 +49,14 @@ export function getFieldPassSessionTtlSeconds(): number {
 
 function signHmacSha256(data: string, secret: string): string {
   return crypto.createHmac('sha256', secret).update(data, 'utf8').digest('base64url')
+}
+
+export function hashFieldPassEmail(email: string): string {
+  const normalized = email.trim().toLowerCase()
+  return crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(`field_pass_email:${normalized}`, 'utf8')
+    .digest('hex')
 }
 
 function safeEqualStrings(a: string, b: string): boolean {
@@ -87,15 +96,18 @@ function verifySignedToken<T extends Record<string, unknown>>(token: string): T 
 
 export function mintFieldPassSessionToken(args: {
   memberId: number
-  email: string
+  email?: string | null
   ttlSeconds?: number
 }): string {
   const nowSec = Math.floor(Date.now() / 1000)
   const ttl = args.ttlSeconds ?? getFieldPassSessionTtlSeconds()
+  const normalizedEmail = typeof args.email === 'string' && args.email.trim()
+    ? args.email.trim().toLowerCase()
+    : undefined
   const payload: FieldPassSessionPayload = {
     typ: 'field_pass',
     sub: args.memberId,
-    email: args.email.trim().toLowerCase(),
+    ...(normalizedEmail ? { email: normalizedEmail } : {}),
     iat: nowSec,
     exp: nowSec + ttl,
   }
@@ -117,14 +129,14 @@ export function verifyFieldPassSessionToken(token: string): FieldPassSessionPayl
     return null
   }
 
-  if (typeof payload.email !== 'string' || !payload.email) {
-    return null
-  }
+  const email = typeof payload.email === 'string' && payload.email.trim()
+    ? payload.email.trim().toLowerCase()
+    : undefined
 
   return {
     typ: 'field_pass',
     sub: subId,
-    email: payload.email,
+    ...(email ? { email } : {}),
     iat: typeof payload.iat === 'number' ? payload.iat : nowSec,
     exp: payload.exp,
   }
@@ -279,7 +291,12 @@ export async function resolveFieldPassAccess(req?: PayloadRequest | null): Promi
     })
 
     if (doc && doc.status === 'active') {
-      const result: FieldPassAccessResult = { hasAccess: true, isStaff: false, member: doc }
+      const result: FieldPassAccessResult = {
+        hasAccess: true,
+        isStaff: false,
+        member: doc,
+        email: verified.email ?? null,
+      }
       context.__fieldPassAccess = result
       return result
     }
