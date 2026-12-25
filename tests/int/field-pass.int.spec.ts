@@ -24,6 +24,10 @@ import {
   down as fieldPassMigrationDown,
   up as fieldPassMigrationUp,
 } from '@/migrations/20261206_124500_add_field_pass'
+import {
+  down as legalGdprMigrationDown,
+  up as legalGdprMigrationUp,
+} from '@/migrations/20261222_220500_field_pass_legal_and_gdpr'
 
 let payload: Payload
 let db: any
@@ -965,6 +969,19 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       expect(unsafeVerify.status).toBe(200)
       expect((await unsafeVerify.json()).redirectTo).toBe('/')
 
+      const remainingLinksAfterTwo = await payload.find({
+        collection: 'nitf_magic_links',
+        overrideAccess: true,
+        where: { email: { equals: email } },
+      })
+      // mock-complete issued a welcome magic link (outboxJson.emails[2]) in addition to reqUnsafe/reqSafe
+      expect(remainingLinksAfterTwo.docs).toHaveLength(1)
+
+      const welcomeVerify = await callRest('POST', 'field-pass/magic-link/verify', {
+        body: { token: outboxJson.emails[2].token },
+      })
+      expect(welcomeVerify.status).toBe(200)
+
       const remainingLinks = await payload.find({
         collection: 'nitf_magic_links',
         overrideAccess: true,
@@ -1765,6 +1782,7 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       `)
       expect(triggerBefore.rows).toHaveLength(1)
 
+      await legalGdprMigrationDown({ db, payload } as any)
       await fieldPassMigrationDown({ db, payload } as any)
 
       const tablesAfterDown = await db.execute(sql`
@@ -1787,8 +1805,9 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       `)
       expect(triggerAfterDown.rows).toHaveLength(1)
 
-      // Re-apply up()
+      // Re-apply up() migrations in order so subsequent test files see the current schema
       await fieldPassMigrationUp({ db, payload } as any)
+      await legalGdprMigrationUp({ db, payload } as any)
 
       for (const locId of fieldPassLocationIds) {
         await db.execute(sql`
@@ -1799,9 +1818,15 @@ describe('Field Pass — Membership, Redaction, Endpoints & Migration', () => {
       const tablesAfterUp = await db.execute(sql`
         SELECT table_name FROM information_schema.tables
         WHERE table_schema = 'public'
-          AND table_name IN ('nitf_field_passes', 'nitf_magic_links', 'nitf_polar_events')
+          AND table_name IN ('nitf_field_passes', 'nitf_magic_links', 'nitf_polar_events', 'nitf_legal_settings')
       `)
-      expect(tablesAfterUp.rows).toHaveLength(3)
+      expect(tablesAfterUp.rows).toHaveLength(4)
+
+      const emailHashColAfterUp = await db.execute(sql`
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'nitf_field_passes' AND column_name = 'email_hash'
+      `)
+      expect(emailHashColAfterUp.rows).toHaveLength(1)
 
       const colAfterUp = await db.execute(sql`
         SELECT column_name FROM information_schema.columns
