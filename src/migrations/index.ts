@@ -27,6 +27,7 @@ import * as migration_20261220_135636_add_nitf_media_image_sizes from './2026122
 import * as migration_20261222_220500_field_pass_legal_and_gdpr from './20261222_220500_field_pass_legal_and_gdpr';
 import * as migration_20261225_081500_add_nitf_trips from './20261225_081500_add_nitf_trips';
 import * as migration_20261228_103000_add_location_local_name from './20261228_103000_add_location_local_name';
+import * as migration_20261228_123000_add_dispatch_location_updates from './20261228_123000_add_dispatch_location_updates';
 
 export const migrations = [
   {
@@ -173,5 +174,10 @@ export const migrations = [
     up: migration_20261228_103000_add_location_local_name.up,
     down: migration_20261228_103000_add_location_local_name.down,
     name: '20261228_103000_add_location_local_name',
+  },
+  {
+    up: migration_20261228_123000_add_dispatch_location_updates.up,
+    down: migration_20261228_123000_add_dispatch_location_updates.down,
+    name: '20261228_123000_add_dispatch_location_updates',
   },
 ];

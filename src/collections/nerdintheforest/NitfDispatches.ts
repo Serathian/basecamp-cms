@@ -1,4 +1,5 @@
-import type { AccessResult, CollectionAfterReadHook, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { AccessResult, Block, CollectionAfterReadHook, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import nitfPublisher from '../users/access/nitfPublisher'
 import admin from '../users/access/admin'
 import { createGpxStatsAfterChangeHook } from './utils/gpx'
@@ -52,6 +53,38 @@ const attachHasGpxFlag: CollectionAfterReadHook = async ({ doc, req }) => {
   const idsWithGpx = await getDispatchIdsWithGpx(req)
   doc.has_gpx_file = idsWithGpx.has(Number(doc.id))
   return doc
+}
+
+export const LocationUpdateBlock: Block = {
+  slug: 'location_update',
+  labels: {
+    singular: 'Location Condition Update',
+    plural: 'Location Condition Updates',
+  },
+  fields: [
+    {
+      name: 'location',
+      type: 'relationship',
+      relationTo: 'nitf_locations',
+      required: true,
+    },
+    {
+      name: 'condition_note',
+      type: 'textarea',
+      required: true,
+      admin: {
+        placeholder: 'e.g., Firewood stocked, roof dry, spring flowing well.',
+      },
+    },
+    {
+      name: 'date',
+      type: 'date',
+      admin: {
+        description: 'Optional date of observation (defaults to dispatch start_date/published_at on frontend if omitted).',
+        date: { pickerAppearance: 'dayOnly' },
+      },
+    },
+  ],
 }
 
 export const NitfDispatches: CollectionConfig = {
@@ -268,7 +301,48 @@ export const NitfDispatches: CollectionConfig = {
         },
       ],
     },
-    { name: 'content', type: 'richText' },
+    {
+      name: 'location_updates',
+      type: 'array',
+      label: 'Location Condition Updates',
+      admin: {
+        description: 'Chronological condition notes for specific surveyed locations observed during this outing (keeps location summaries timeless).',
+      },
+      fields: [
+        {
+          name: 'location',
+          type: 'relationship',
+          relationTo: 'nitf_locations',
+          required: true,
+        },
+        {
+          name: 'condition_note',
+          type: 'textarea',
+          required: true,
+          admin: {
+            placeholder: 'e.g., Firewood stocked, roof dry, spring flowing well.',
+          },
+        },
+        {
+          name: 'date',
+          type: 'date',
+          admin: {
+            description: 'Optional date of observation (defaults to dispatch start_date/published_at on frontend if omitted).',
+            date: { pickerAppearance: 'dayOnly' },
+          },
+        },
+      ],
+    },
+    {
+      name: 'content',
+      type: 'richText',
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [
+          ...defaultFeatures,
+          BlocksFeature({ blocks: [LocationUpdateBlock] }),
+        ],
+      }),
+    },
   ],
   timestamps: true,
 }
