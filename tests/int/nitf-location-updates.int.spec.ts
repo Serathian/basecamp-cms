@@ -171,6 +171,87 @@ describe('NITF Dispatch Location Updates (location_updates)', () => {
     expect(afterDelete.docs).toHaveLength(0)
   })
 
+  it('supports inline location_update Lexical block in content and populates location at depth 1', async () => {
+    const suffix = Date.now()
+
+    const area = await payload.create({
+      collection: 'nitf_areas',
+      data: {
+        name: `Block Test Area ${suffix}`,
+        slug: `block-test-area-${suffix}`,
+        country: 'Norway',
+        center_latitude: 60.27,
+        center_longitude: 10.71,
+      },
+    })
+    createdAreaIds.push(Number(area.id))
+
+    const location = await payload.create({
+      collection: 'nitf_locations',
+      data: {
+        name: `Block Shelter ${suffix}`,
+        slug: `block-shelter-${suffix}`,
+        area: area.id,
+        category: 'lean_to',
+        latitude: 60.281,
+        longitude: 10.751,
+        summary: 'Timeless summary for inline block test.',
+        amenities: [],
+      },
+    })
+    createdLocationIds.push(Number(location.id))
+
+    const created = await payload.create({
+      collection: 'nitf_dispatches',
+      data: {
+        title: `Inline Block Dispatch ${suffix}`,
+        slug: `inline-block-dispatch-${suffix}`,
+        status: 'published',
+        content: {
+          root: {
+            type: 'root',
+            children: [
+              {
+                type: 'block',
+                version: 2,
+                fields: {
+                  blockType: 'location_update',
+                  location: location.id,
+                  condition_note: 'Inline block: woodpile replenished, stove intact.',
+                  date: '2026-10-12T00:00:00.000Z',
+                },
+              },
+            ],
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            version: 1,
+          },
+        },
+      },
+    })
+    createdDispatchIds.push(Number(created.id))
+
+    const populated = await payload.findByID({
+      collection: 'nitf_dispatches',
+      id: created.id,
+      depth: 1,
+    })
+
+    const blockNode = (populated.content as { root?: { children?: Array<{ type: string; fields?: { blockType?: string; location?: unknown; condition_note?: string; date?: string } }> } })
+      ?.root?.children?.[0]
+    expect(blockNode?.type).toBe('block')
+    expect(blockNode?.fields?.blockType).toBe('location_update')
+    expect(blockNode?.fields?.condition_note).toBe('Inline block: woodpile replenished, stove intact.')
+    expect(blockNode?.fields?.date).toBe('2026-10-12T00:00:00.000Z')
+
+    const populatedLoc = blockNode?.fields?.location as { id: number; name: string; slug: string }
+    expect(typeof populatedLoc).toBe('object')
+    expect(populatedLoc.id).toBe(location.id)
+    expect(populatedLoc.name).toBe(`Block Shelter ${suffix}`)
+    expect(populatedLoc.slug).toBe(`block-shelter-${suffix}`)
+  })
+
   it('supports idempotent migration down() and up() round-trip', async () => {
     await down({ db, payload, req: {} as any })
 
