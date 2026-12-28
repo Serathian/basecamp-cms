@@ -268,6 +268,38 @@ export const NitfDispatches: CollectionConfig = {
         },
       ],
     },
+    {
+      name: 'location_updates',
+      type: 'array',
+      label: 'Location Condition Updates',
+      admin: {
+        description: 'Chronological condition notes for specific surveyed locations observed during this outing (keeps location summaries timeless).',
+      },
+      fields: [
+        {
+          name: 'location',
+          type: 'relationship',
+          relationTo: 'nitf_locations',
+          required: true,
+        },
+        {
+          name: 'condition_note',
+          type: 'textarea',
+          required: true,
+          admin: {
+            placeholder: 'e.g., Firewood stocked, roof dry, spring flowing well.',
+          },
+        },
+        {
+          name: 'date',
+          type: 'date',
+          admin: {
+            description: 'Optional date of observation (defaults to dispatch start_date/published_at on frontend if omitted).',
+            date: { pickerAppearance: 'dayOnly' },
+          },
+        },
+      ],
+    },
     { name: 'content', type: 'richText' },
   ],
   timestamps: true,

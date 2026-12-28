@@ -370,6 +370,20 @@ export interface NitfDispatch {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Chronological condition notes for specific surveyed locations observed during this outing (keeps location summaries timeless).
+   */
+  location_updates?:
+    | {
+        location: number | NitfLocation;
+        condition_note: string;
+        /**
+         * Optional date of observation (defaults to dispatch start_date/published_at on frontend if omitted).
+         */
+        date?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   content?: {
     root: {
       type: string;
@@ -1140,6 +1154,14 @@ export interface NitfDispatchesSelect<T extends boolean = true> {
         image?: T;
         location?: T;
         caption?: T;
+        id?: T;
+      };
+  location_updates?:
+    | T
+    | {
+        location?: T;
+        condition_note?: T;
+        date?: T;
         id?: T;
       };
   content?: T;
