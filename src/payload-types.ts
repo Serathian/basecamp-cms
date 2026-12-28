@@ -69,16 +69,16 @@ export interface Config {
   collections: {
     users: User;
     authors: Author;
-    jr_media: JrMedia;
     jr_posts: JrPost;
     jr_projects: JrProject;
-    nitf_media: NitfMedia;
-    nitf_areas: NitfArea;
-    nitf_locations: NitfLocation;
+    jr_media: JrMedia;
     nitf_dispatches: NitfDispatch;
     nitf_trips: NitfTrip;
-    nitf_gear_types: NitfGearType;
+    nitf_media: NitfMedia;
+    nitf_locations: NitfLocation;
+    nitf_areas: NitfArea;
     nitf_gear_items: NitfGearItem;
+    nitf_gear_types: NitfGearType;
     nitf_gear_sets: NitfGearSet;
     nitf_gear_reviews: NitfGearReview;
     nitf_loadouts: NitfLoadout;
@@ -101,16 +101,16 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
-    jr_media: JrMediaSelect<false> | JrMediaSelect<true>;
     jr_posts: JrPostsSelect<false> | JrPostsSelect<true>;
     jr_projects: JrProjectsSelect<false> | JrProjectsSelect<true>;
-    nitf_media: NitfMediaSelect<false> | NitfMediaSelect<true>;
-    nitf_areas: NitfAreasSelect<false> | NitfAreasSelect<true>;
-    nitf_locations: NitfLocationsSelect<false> | NitfLocationsSelect<true>;
+    jr_media: JrMediaSelect<false> | JrMediaSelect<true>;
     nitf_dispatches: NitfDispatchesSelect<false> | NitfDispatchesSelect<true>;
     nitf_trips: NitfTripsSelect<false> | NitfTripsSelect<true>;
-    nitf_gear_types: NitfGearTypesSelect<false> | NitfGearTypesSelect<true>;
+    nitf_media: NitfMediaSelect<false> | NitfMediaSelect<true>;
+    nitf_locations: NitfLocationsSelect<false> | NitfLocationsSelect<true>;
+    nitf_areas: NitfAreasSelect<false> | NitfAreasSelect<true>;
     nitf_gear_items: NitfGearItemsSelect<false> | NitfGearItemsSelect<true>;
+    nitf_gear_types: NitfGearTypesSelect<false> | NitfGearTypesSelect<true>;
     nitf_gear_sets: NitfGearSetsSelect<false> | NitfGearSetsSelect<true>;
     nitf_gear_reviews: NitfGearReviewsSelect<false> | NitfGearReviewsSelect<true>;
     nitf_loadouts: NitfLoadoutsSelect<false> | NitfLoadoutsSelect<true>;
@@ -277,157 +277,6 @@ export interface JrProject {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_media".
- */
-export interface NitfMedia {
-  id: number;
-  alt: string;
-  prefix?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    tablet?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_areas".
- */
-export interface NitfArea {
-  id: number;
-  name: string;
-  slug: string;
-  country: string;
-  description?: string | null;
-  center_latitude: number;
-  center_longitude: number;
-  default_zoom?: number | null;
-  hero_image?: (number | null) | NitfMedia;
-  /**
-   * Aggregated number of Field Pass locations in this area hidden from the caller
-   */
-  locked_count?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_locations".
- */
-export interface NitfLocation {
-  id: number;
-  name: string;
-  slug: string;
-  area: number | NitfArea;
-  /**
-   * Public spots appear on the open atlas. Field Pass spots stay hidden behind membership.
-   */
-  access_tier: 'public' | 'field_pass';
-  category:
-    | 'lean_to'
-    | 'double_lean_to'
-    | 'enclosed_lean_to'
-    | 'lappish_hut'
-    | 'cooking_shelter'
-    | 'camp_site'
-    | 'fire_pit'
-    | 'wild_camp'
-    | 'trailhead';
-  latitude: number;
-  longitude: number;
-  elevation?: number | null;
-  /**
-   * Number of people who fit inside the shelter (0 or empty if no shelter)
-   */
-  shelter_capacity?: number | null;
-  /**
-   * Approximate number of tent pitching spaces at the location
-   */
-  tent_spaces?: number | null;
-  summary?: string | null;
-  amenities?:
-    | (
-        | 'timber_shelter'
-        | 'stone_hearth'
-        | 'potable_water'
-        | 'lake_view'
-        | 'lake_water'
-        | 'tent_pitch'
-        | 'large_tent_pitch'
-        | 'outhouse'
-        | 'parking'
-        | 'picnic_table'
-        | 'forest_kitchen'
-      )[]
-    | null;
-  /**
-   * Link to a trailhead/parking access point (leave empty if this location itself is a trailhead or has parking)
-   */
-  trailhead?: (number | null) | NitfLocation;
-  elevation_gain?: number | null;
-  elevation_loss?: number | null;
-  /**
-   * Display the Hammock Camping Approved surveyor stamp on this location.
-   */
-  hammock_approved?: boolean | null;
-  /**
-   * Optional hero video (MP4/WebM) uploaded directly to CMS/CDN. Takes priority over cover image and YouTube URL on the location page.
-   */
-  hero_video?: (number | null) | NitfMedia;
-  /**
-   * Optional YouTube URL (watch, youtu.be, shorts, or embed). Renders a hero Field Film video on the location page when no hero_video is uploaded, and auto-populates youtube_id.
-   */
-  youtube_url?: string | null;
-  /**
-   * Auto-extracted 11-character YouTube video ID.
-   */
-  youtube_id?: string | null;
-  cover_image?: (number | null) | NitfMedia;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "nitf_dispatches".
  */
 export interface NitfDispatch {
@@ -536,6 +385,161 @@ export interface NitfDispatch {
     };
     [k: string]: unknown;
   } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_media".
+ */
+export interface NitfMedia {
+  id: number;
+  alt: string;
+  prefix?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    tablet?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_locations".
+ */
+export interface NitfLocation {
+  id: number;
+  name: string;
+  /**
+   * Optional Finnish or local name (e.g. Vähä-Riutan laavu, Helvetinkolu) for bilingual search & SEO alternateName.
+   */
+  local_name?: string | null;
+  slug: string;
+  area: number | NitfArea;
+  /**
+   * Public spots appear on the open atlas. Field Pass spots stay hidden behind membership.
+   */
+  access_tier: 'public' | 'field_pass';
+  category:
+    | 'lean_to'
+    | 'double_lean_to'
+    | 'enclosed_lean_to'
+    | 'lappish_hut'
+    | 'cooking_shelter'
+    | 'camp_site'
+    | 'fire_pit'
+    | 'wild_camp'
+    | 'trailhead';
+  latitude: number;
+  longitude: number;
+  elevation?: number | null;
+  /**
+   * Number of people who fit inside the shelter (0 or empty if no shelter)
+   */
+  shelter_capacity?: number | null;
+  /**
+   * Approximate number of tent pitching spaces at the location
+   */
+  tent_spaces?: number | null;
+  summary?: string | null;
+  amenities?:
+    | (
+        | 'timber_shelter'
+        | 'stone_hearth'
+        | 'potable_water'
+        | 'lake_view'
+        | 'lake_water'
+        | 'tent_pitch'
+        | 'large_tent_pitch'
+        | 'outhouse'
+        | 'parking'
+        | 'picnic_table'
+        | 'forest_kitchen'
+      )[]
+    | null;
+  /**
+   * Link to a trailhead/parking access point (leave empty if this location itself is a trailhead or has parking)
+   */
+  trailhead?: (number | null) | NitfLocation;
+  elevation_gain?: number | null;
+  elevation_loss?: number | null;
+  /**
+   * Display the Hammock Camping Approved surveyor stamp on this location.
+   */
+  hammock_approved?: boolean | null;
+  /**
+   * Optional hero video (MP4/WebM) uploaded directly to CMS/CDN. Takes priority over cover image and YouTube URL on the location page.
+   */
+  hero_video?: (number | null) | NitfMedia;
+  /**
+   * Optional YouTube URL (watch, youtu.be, shorts, or embed). Renders a hero Field Film video on the location page when no hero_video is uploaded, and auto-populates youtube_id.
+   */
+  youtube_url?: string | null;
+  /**
+   * Auto-extracted 11-character YouTube video ID.
+   */
+  youtube_id?: string | null;
+  cover_image?: (number | null) | NitfMedia;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_areas".
+ */
+export interface NitfArea {
+  id: number;
+  name: string;
+  slug: string;
+  country: string;
+  description?: string | null;
+  center_latitude: number;
+  center_longitude: number;
+  default_zoom?: number | null;
+  hero_image?: (number | null) | NitfMedia;
+  /**
+   * Aggregated number of Field Pass locations in this area hidden from the caller
+   */
+  locked_count?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -890,10 +894,6 @@ export interface PayloadLockedDocument {
         value: number | Author;
       } | null)
     | ({
-        relationTo: 'jr_media';
-        value: number | JrMedia;
-      } | null)
-    | ({
         relationTo: 'jr_posts';
         value: number | JrPost;
       } | null)
@@ -902,16 +902,8 @@ export interface PayloadLockedDocument {
         value: number | JrProject;
       } | null)
     | ({
-        relationTo: 'nitf_media';
-        value: number | NitfMedia;
-      } | null)
-    | ({
-        relationTo: 'nitf_areas';
-        value: number | NitfArea;
-      } | null)
-    | ({
-        relationTo: 'nitf_locations';
-        value: number | NitfLocation;
+        relationTo: 'jr_media';
+        value: number | JrMedia;
       } | null)
     | ({
         relationTo: 'nitf_dispatches';
@@ -922,12 +914,24 @@ export interface PayloadLockedDocument {
         value: number | NitfTrip;
       } | null)
     | ({
-        relationTo: 'nitf_gear_types';
-        value: number | NitfGearType;
+        relationTo: 'nitf_media';
+        value: number | NitfMedia;
+      } | null)
+    | ({
+        relationTo: 'nitf_locations';
+        value: number | NitfLocation;
+      } | null)
+    | ({
+        relationTo: 'nitf_areas';
+        value: number | NitfArea;
       } | null)
     | ({
         relationTo: 'nitf_gear_items';
         value: number | NitfGearItem;
+      } | null)
+    | ({
+        relationTo: 'nitf_gear_types';
+        value: number | NitfGearType;
       } | null)
     | ({
         relationTo: 'nitf_gear_sets';
@@ -1036,25 +1040,6 @@ export interface AuthorsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "jr_media_select".
- */
-export interface JrMediaSelect<T extends boolean = true> {
-  alt?: T;
-  prefix?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "jr_posts_select".
  */
 export interface JrPostsSelect<T extends boolean = true> {
@@ -1100,6 +1085,78 @@ export interface JrProjectsSelect<T extends boolean = true> {
         url?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jr_media_select".
+ */
+export interface JrMediaSelect<T extends boolean = true> {
+  alt?: T;
+  prefix?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_dispatches_select".
+ */
+export interface NitfDispatchesSelect<T extends boolean = true> {
+  status?: T;
+  title?: T;
+  slug?: T;
+  youtube_url?: T;
+  youtube_id?: T;
+  published_at?: T;
+  start_date?: T;
+  end_date?: T;
+  gpx_file?: T;
+  has_gpx_file?: T;
+  trail_geometry?: T;
+  distance_km?: T;
+  elevation_gain_m?: T;
+  elevation_loss_m?: T;
+  duration_hours?: T;
+  locations?: T;
+  loadout?: T;
+  trip?: T;
+  day_number?: T;
+  excerpt?: T;
+  weather?: T;
+  hero_image?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        location?: T;
+        caption?: T;
+        id?: T;
+      };
+  content?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_trips_select".
+ */
+export interface NitfTripsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  total_days?: T;
+  start_date?: T;
+  end_date?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1168,27 +1225,11 @@ export interface NitfMediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_areas_select".
- */
-export interface NitfAreasSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  country?: T;
-  description?: T;
-  center_latitude?: T;
-  center_longitude?: T;
-  default_zoom?: T;
-  hero_image?: T;
-  locked_count?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "nitf_locations_select".
  */
 export interface NitfLocationsSelect<T extends boolean = true> {
   name?: T;
+  local_name?: T;
   slug?: T;
   area?: T;
   access_tier?: T;
@@ -1213,64 +1254,18 @@ export interface NitfLocationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_dispatches_select".
+ * via the `definition` "nitf_areas_select".
  */
-export interface NitfDispatchesSelect<T extends boolean = true> {
-  status?: T;
-  title?: T;
-  slug?: T;
-  youtube_url?: T;
-  youtube_id?: T;
-  published_at?: T;
-  start_date?: T;
-  end_date?: T;
-  gpx_file?: T;
-  has_gpx_file?: T;
-  trail_geometry?: T;
-  distance_km?: T;
-  elevation_gain_m?: T;
-  elevation_loss_m?: T;
-  duration_hours?: T;
-  locations?: T;
-  loadout?: T;
-  trip?: T;
-  day_number?: T;
-  excerpt?: T;
-  weather?: T;
-  hero_image?: T;
-  gallery?:
-    | T
-    | {
-        image?: T;
-        location?: T;
-        caption?: T;
-        id?: T;
-      };
-  content?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_trips_select".
- */
-export interface NitfTripsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  summary?: T;
-  total_days?: T;
-  start_date?: T;
-  end_date?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nitf_gear_types_select".
- */
-export interface NitfGearTypesSelect<T extends boolean = true> {
+export interface NitfAreasSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  country?: T;
+  description?: T;
+  center_latitude?: T;
+  center_longitude?: T;
+  default_zoom?: T;
+  hero_image?: T;
+  locked_count?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1308,6 +1303,16 @@ export interface NitfGearItemsSelect<T extends boolean = true> {
         id?: T;
       };
   reviews?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nitf_gear_types_select".
+ */
+export interface NitfGearTypesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
 }

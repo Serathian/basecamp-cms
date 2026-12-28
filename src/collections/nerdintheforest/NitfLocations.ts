@@ -31,6 +31,14 @@ export const NitfLocations: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', required: true },
+    {
+      name: 'local_name',
+      type: 'text',
+      admin: {
+        description:
+          'Optional Finnish or local name (e.g. Vähä-Riutan laavu, Helvetinkolu) for bilingual search & SEO alternateName.',
+      },
+    },
     { name: 'slug', type: 'text', required: true, unique: true },
     {
       name: 'area',

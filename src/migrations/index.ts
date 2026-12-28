@@ -26,6 +26,7 @@ import * as migration_20261220_131500_add_location_forest_kitchen_amenity from '
 import * as migration_20261220_135636_add_nitf_media_image_sizes from './20261220_135636_add_nitf_media_image_sizes';
 import * as migration_20261222_220500_field_pass_legal_and_gdpr from './20261222_220500_field_pass_legal_and_gdpr';
 import * as migration_20261225_081500_add_nitf_trips from './20261225_081500_add_nitf_trips';
+import * as migration_20261228_103000_add_location_local_name from './20261228_103000_add_location_local_name';
 
 export const migrations = [
   {
@@ -167,5 +168,10 @@ export const migrations = [
     up: migration_20261225_081500_add_nitf_trips.up,
     down: migration_20261225_081500_add_nitf_trips.down,
     name: '20261225_081500_add_nitf_trips',
+  },
+  {
+    up: migration_20261228_103000_add_location_local_name.up,
+    down: migration_20261228_103000_add_location_local_name.down,
+    name: '20261228_103000_add_location_local_name',
   },
 ];
