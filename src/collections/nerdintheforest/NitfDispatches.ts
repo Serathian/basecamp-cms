@@ -87,6 +87,28 @@ export const LocationUpdateBlock: Block = {
   ],
 }
 
+// Stored inside the `content` rich text JSON, so it needs no migration.
+// nerdintheforest.com renders the markup unsanitised: trusted editors only.
+export const HtmlBlock: Block = {
+  slug: 'html',
+  labels: {
+    singular: 'HTML Embed',
+    plural: 'HTML Embeds',
+  },
+  fields: [
+    {
+      name: 'html',
+      type: 'code',
+      label: 'HTML',
+      required: true,
+      admin: {
+        language: 'html',
+        description: 'Embed markup such as an iframe. Script tags do not run on the site.',
+      },
+    },
+  ],
+}
+
 export const NitfDispatches: CollectionConfig = {
   slug: 'nitf_dispatches',
   admin: {
@@ -339,7 +361,7 @@ export const NitfDispatches: CollectionConfig = {
       editor: lexicalEditor({
         features: ({ defaultFeatures }) => [
           ...defaultFeatures,
-          BlocksFeature({ blocks: [LocationUpdateBlock] }),
+          BlocksFeature({ blocks: [LocationUpdateBlock, HtmlBlock] }),
         ],
       }),
     },
